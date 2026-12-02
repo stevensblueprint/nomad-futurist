@@ -2,6 +2,8 @@ import { describe, it, expect, afterEach, vi } from "vitest";
 import { render, screen, within, fireEvent, cleanup } from "@testing-library/react";
 import type { Project } from "../types/project";
 import ProjectsDashboard from "../app/(protected)/projects/ProjectsDashboard";
+import { PortalUserProvider } from "../app/components/portal/PortalUserContext";
+import { mockProjects as validationMockProjects } from "../app/(protected)/validation/[projectId]/mock-projects";
 import { ProjectCard } from "../components/projects/ProjectCard";
 import { MOCK_PROJECTS } from "../lib/mockProjects";
 import { formatDate } from "../lib/format";
@@ -57,7 +59,12 @@ describe("ProjectCard", () => {
 
   it("marks sample records and only offers actions that have handlers", () => {
     const onEdit = vi.fn();
-    render(<ProjectCard project={{ ...baseProject, isSample: true }} onEdit={onEdit} />);
+    const validator = { name: "Val Idator", email: "val@example.com", initials: "VI", groups: ["TechnicalStaff"] };
+    render(
+      <PortalUserProvider user={validator}>
+        <ProjectCard project={{ ...baseProject, isSample: true }} onEdit={onEdit} />
+      </PortalUserProvider>,
+    );
 
     // Eyebrow label and progress readout both flag the record as sample data.
     expect(screen.getAllByText(/sample/i)).toHaveLength(2);
@@ -110,6 +117,18 @@ describe("ProjectsDashboard", () => {
       "/registration",
     );
     expect(screen.queryByRole("button", { name: "Filter projects" })).toBeNull();
+  });
+});
+
+describe("mock dataset consolidation", () => {
+  it("exposes every dashboard project to the validation form with its validation state", () => {
+    expect(Object.keys(validationMockProjects).sort()).toEqual(MOCK_PROJECTS.map((p) => p.projectId).sort());
+    for (const project of MOCK_PROJECTS) {
+      expect(validationMockProjects[project.projectId]).toEqual({
+        name: project.projectName,
+        hasValidation: project.hasValidation ?? false,
+      });
+    }
   });
 });
 
