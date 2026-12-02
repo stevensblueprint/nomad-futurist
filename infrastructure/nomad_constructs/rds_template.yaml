@@ -44,7 +44,7 @@ Resources:
       - "sg-0b0e91786528e3f12"
       MasterUsername: "nomad"
       MaxAllocatedStorage: 1000
-      EnableIAMDatabaseAuthentication: false
+      EnableIAMDatabaseAuthentication: true
       PubliclyAccessible: false
       BackupRetentionPeriod: 1
       EnableCloudwatchLogsExports: []

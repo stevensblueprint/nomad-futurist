@@ -11,7 +11,7 @@ from stacks.nomad_stack import NomadStack
 
 class AuthConstructTest(unittest.TestCase):
     def test_nomad_stack_contains_existing_cognito_resources(self) -> None:
-        app = cdk.App()
+        app = cdk.App(context={"aws:cdk:bundling-stacks": []})
         stack = NomadStack(app, "TestNomadStack")
         template = assertions.Template.from_stack(stack)
 
@@ -20,7 +20,7 @@ class AuthConstructTest(unittest.TestCase):
         template.resource_count_is("AWS::Cognito::UserPoolGroup", 4)
 
     def test_nomad_stack_provisions_the_admin_user_lambda_with_scoped_access(self) -> None:
-        app = cdk.App()
+        app = cdk.App(context={"aws:cdk:bundling-stacks": []})
         stack = NomadStack(app, "TestNomadStack")
         provisioning_asset = s3_assets.Asset(
             stack,
@@ -79,7 +79,7 @@ class AuthConstructTest(unittest.TestCase):
         )
 
     def test_nomad_stack_preserves_the_admin_user_api_route(self) -> None:
-        app = cdk.App()
+        app = cdk.App(context={"aws:cdk:bundling-stacks": []})
         stack = NomadStack(app, "TestNomadStack")
         template = assertions.Template.from_stack(stack)
 
@@ -140,7 +140,7 @@ class AuthConstructTest(unittest.TestCase):
         )
 
     def test_nomad_stack_uses_the_existing_nomad_ses_domain(self) -> None:
-        app = cdk.App()
+        app = cdk.App(context={"aws:cdk:bundling-stacks": []})
         template = assertions.Template.from_stack(NomadStack(app, "TestNomadStack"))
 
         template.resource_count_is("AWS::SES::EmailIdentity", 0)
@@ -154,7 +154,7 @@ class AuthConstructTest(unittest.TestCase):
         self.assertEqual("Retain", pool["UpdateReplacePolicy"])
 
     def test_post_confirmation_keeps_its_trigger_and_standalone_scoped_policy(self) -> None:
-        app = cdk.App()
+        app = cdk.App(context={"aws:cdk:bundling-stacks": []})
         template = assertions.Template.from_stack(NomadStack(app, "TestNomadStack"))
         resources = template.to_json()["Resources"]
         pool_id, pool = next(
@@ -191,7 +191,7 @@ class AuthConstructTest(unittest.TestCase):
         })
 
     def test_nomad_stack_exports_non_secret_cognito_configuration(self) -> None:
-        app = cdk.App()
+        app = cdk.App(context={"aws:cdk:bundling-stacks": []})
         stack = NomadStack(app, "TestNomadStack")
         template = assertions.Template.from_stack(stack)
 

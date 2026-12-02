@@ -2,15 +2,15 @@ import aws_cdk as cdk
 from constructs import Construct
 
 from nomad_constructs.migration_construct import MigrationConstruct
-
-# These ids come from nomad_constructs/rds_template.yaml (the existing network and database).
-VPC_ID = "vpc-0a87c06973c80eb39"
-SUBNET_ID = "subnet-0855eb3b6313a0b17"  # nomad-private-a
-AVAILABILITY_ZONE = "us-east-1a"
-DB_SECURITY_GROUP_ID = "sg-0b0e91786528e3f12"  # nomad-rds-sg
-DB_HOST = "db-nomad.cjee06yueexr.us-east-1.rds.amazonaws.com"
-DB_USER = "nomad"
-DB_NAME = "postgres"
+from nomad_constructs.network_ids import (
+    AVAILABILITY_ZONE,
+    DB_HOST,
+    DB_NAME,
+    DB_SECURITY_GROUP_ID,
+    DB_USER,
+    SUBNET_ID,
+    VPC_ID,
+)
 
 
 class NomadMigrationStack(cdk.Stack):

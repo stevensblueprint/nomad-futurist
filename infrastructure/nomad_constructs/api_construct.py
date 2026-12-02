@@ -6,11 +6,13 @@ import aws_cdk as cdk
 from aws_cdk import (
     aws_apigateway as apigw,
     aws_cognito as cognito,
+    aws_ec2 as ec2,
     aws_iam as iam,
     aws_lambda as lambda_,
     aws_logs as logs,
 )
 from constructs import Construct
+from nomad_constructs.database_construct import DatabaseAccess
 from nomad_constructs.lambda_asset import python_lambda_code
 
 
@@ -19,7 +21,12 @@ DEFAULT_FRONTEND_ORIGIN = "http://localhost:3000"
 
 
 class ApiConstruct(Construct):
-    def __init__(self, scope: Construct, construct_id: str, *, user_pool_id: str, admin_user_provisioning_lambda: lambda_.IFunction,) -> None:
+    def __init__(
+        self, scope: Construct, construct_id: str, *,
+        user_pool_id: str,
+        admin_user_provisioning_lambda: lambda_.IFunction,
+        database: DatabaseAccess,
+    ) -> None:
         super().__init__(scope, construct_id)
         frontend_origin = DEFAULT_FRONTEND_ORIGIN
         
@@ -42,6 +49,12 @@ class ApiConstruct(Construct):
         validation_lambda_role.add_managed_policy(
             iam.ManagedPolicy.from_aws_managed_policy_name(
                 "service-role/AWSLambdaBasicExecutionRole"
+            )
+        )
+        # CDK does not add VPC permissions when an explicit role is supplied.
+        validation_lambda_role.add_managed_policy(
+            iam.ManagedPolicy.from_aws_managed_policy_name(
+                "service-role/AWSLambdaVPCAccessExecutionRole"
             )
         )
 
@@ -75,21 +88,45 @@ class ApiConstruct(Construct):
             log_group=registration_log_group,
         )
 
+        validation_sg = ec2.SecurityGroup(
+            self,
+            "ValidationLambdaSecurityGroup",
+            vpc=database.vpc,
+            description="Validation Lambda database access",
+            allow_all_outbound=False,
+            disable_inline_rules=True,
+        )
+        database.allow_lambda(validation_sg)
+
         validation_lambda = lambda_.Function(
             self,
             "ProjectValidationLambda",
             runtime=lambda_.Runtime.PYTHON_3_12,
             handler="main.handler",
-            code=python_lambda_code(FUNCTIONS_ROOT / "validation"),
+            code=python_lambda_code(
+                FUNCTIONS_ROOT / "validation",
+                requirements=("psycopg[binary]>=3.2,<4", "typing_extensions>=4.6"),
+                shared=[FUNCTIONS_ROOT / "shared"],
+            ),
             role=validation_lambda_role,
             memory_size=256,
-            timeout=cdk.Duration.seconds(10),
+            timeout=cdk.Duration.seconds(15),
             architecture=lambda_.Architecture.ARM_64,
+            vpc=database.vpc,
+            vpc_subnets=ec2.SubnetSelection(subnets=list(database.subnets)),
+            security_groups=[validation_sg],
+            allow_public_subnet=False,
             environment={
                 "ENVIRONMENT": "development",
+                "DB_HOST": database.host,
+                "DB_PORT": str(database.port),
+                "DB_NAME": database.name,
+                "DB_USER": database.user,
+                "FRONTEND_ORIGIN": frontend_origin,
             },
             log_group=validation_log_group,
         )
+        database.grant_connect(validation_lambda_role)
 
         access_log_group = logs.LogGroup(
             self,
