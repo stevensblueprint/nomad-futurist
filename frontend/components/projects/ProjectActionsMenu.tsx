@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import type { Project } from "@/types/project";
 import { menu, menuItem } from "./styles";
+import { ValidationFormLink, useCanValidate } from "./ValidationFormLink";
 
 export interface ProjectActionHandlers {
   onEdit?: (project: Project) => void;
@@ -20,9 +20,10 @@ interface ProjectActionsMenuProps extends ProjectActionHandlers {
 }
 
 /**
- * Secondary actions for a project. The validation form link is always available;
- * other items render only when a handler is supplied, so the menu never offers
- * actions the surrounding page cannot fulfil yet.
+ * Secondary actions for a project. The validation form link appears only for
+ * validator roles; other items render only when a handler is supplied, so the
+ * menu never offers actions the surrounding page cannot fulfil yet. When no
+ * action applies to the current user the trigger is not rendered at all.
  */
 export function ProjectActionsMenu({
   project,
@@ -36,6 +37,8 @@ export function ProjectActionsMenu({
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const menuId = useId();
+  const showValidation = useCanValidate();
+  const hasActions = showValidation || Boolean(onEdit || onInvite || onArchive);
 
   useEffect(() => {
     if (!open) return;
@@ -58,6 +61,8 @@ export function ProjectActionsMenu({
     handler?.(project);
   }
 
+  if (!hasActions) return null;
+
   return (
     <div className="relative inline-block" ref={rootRef}>
       <button
@@ -73,14 +78,14 @@ export function ProjectActionsMenu({
 
       {open && (
         <div id={menuId} role="menu" className={`${menu} ${align === "right" ? "right-0" : "left-0"}`}>
-          <Link
-            href={`/validation/${project.projectId}`}
+          <ValidationFormLink
+            projectId={project.projectId}
             role="menuitem"
             onClick={() => setOpen(false)}
             className={menuItem}
           >
             Open validation form
-          </Link>
+          </ValidationFormLink>
           {onEdit && (
             <button type="button" role="menuitem" onClick={() => run(onEdit)} className={menuItem}>
               Edit project details

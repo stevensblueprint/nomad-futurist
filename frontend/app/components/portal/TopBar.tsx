@@ -2,11 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import SignOutButton from "../SignOutButton";
-import { useCurrentUser } from "../../hooks/useCurrentUser";
+import { usePortalUser } from "./PortalUserContext";
 import { BrandMark, PortalNavLinks } from "./Sidebar";
 
 export default function TopBar() {
-  const user = useCurrentUser();
+  const user = usePortalUser();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 

@@ -3,7 +3,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { PORTAL_NAV, isNavItemActive } from "./nav";
+import { isNavItemActive, visibleNavItems } from "./nav";
+import { usePortalUser } from "./PortalUserContext";
 
 export function BrandMark({ compact = false }: { compact?: boolean }) {
   return (
@@ -37,11 +38,13 @@ export function PortalNavLinks({
   onNavigate?: () => void;
 }) {
   const pathname = usePathname() ?? "/";
+  const user = usePortalUser();
+  const items = visibleNavItems(user?.groups ?? null);
   const vertical = orientation === "vertical";
 
   return (
     <ul className={vertical ? "flex flex-col gap-2" : "flex gap-2 overflow-x-auto"}>
-      {PORTAL_NAV.map((item) => {
+      {items.map((item) => {
         const active = isNavItemActive(item, pathname);
         return (
           <li key={item.href} className={vertical ? undefined : "shrink-0"}>

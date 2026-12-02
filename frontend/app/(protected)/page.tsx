@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { fetchAuthSession } from "aws-amplify/auth";
 import "../auth/amplify-config";
+import { isFounder as hasFounderGroup } from "@/lib/roles";
 import styles from "../Home.module.css";
 
 export default function Home() {
@@ -19,12 +20,7 @@ export default function Home() {
         const groups =
           session.tokens?.idToken?.payload["cognito:groups"];
 
-        if (active) {
-          setIsFounder(
-            Array.isArray(groups) &&
-            groups.includes("Founders")
-          );
-        }
+        if (active) setIsFounder(hasFounderGroup(groups));
       })
       .catch(() => {
         if (active) setIsFounder(false);
@@ -40,8 +36,8 @@ export default function Home() {
       <div className={styles.content}>
         <h1>Home</h1>
 
-        <div className={styles.actions}>
-          {isFounder && (
+        {isFounder && (
+          <div className={styles.actions}>
             <button
               className={styles.registerButton}
               type="button"
@@ -49,11 +45,11 @@ export default function Home() {
             >
               Register your project
             </button>
-          )}
-          <Link className={styles.registerButton} href="/projects">
-            View my projects
-          </Link>
-        </div>
+            <Link className={styles.registerButton} href="/projects">
+              View my projects
+            </Link>
+          </div>
+        )}
       </div>
     </main>
   );

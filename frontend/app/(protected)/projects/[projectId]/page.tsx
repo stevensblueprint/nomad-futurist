@@ -6,6 +6,7 @@ import { ProjectCard } from "@/components/projects/ProjectCard";
 import { ProjectInfoPanel } from "@/components/projects/ProjectInfoPanel";
 import { ProjectTabs, parseProjectTab } from "@/components/projects/ProjectTabs";
 import { ProjectActionsMenu } from "@/components/projects/ProjectActionsMenu";
+import { ValidationFormLink } from "@/components/projects/ValidationFormLink";
 import { card, outlineButton } from "@/components/projects/styles";
 
 type Params = Promise<{ projectId: string }>;
@@ -76,11 +77,10 @@ export default async function ProjectDetailPage({
           </h2>
           <p className="mt-2 max-w-xl text-sm leading-relaxed text-nf-muted">
             Tasks for {project.projectName} will appear here once the incubator team assigns them.
-            Until then, the validation form is the next step for this project.
           </p>
-          <Link href={`/validation/${project.projectId}`} className={`${outlineButton} mt-5`}>
+          <ValidationFormLink projectId={project.projectId} className={`${outlineButton} mt-5`}>
             Open validation form <span aria-hidden="true">→</span>
-          </Link>
+          </ValidationFormLink>
         </section>
       )}
     </main>

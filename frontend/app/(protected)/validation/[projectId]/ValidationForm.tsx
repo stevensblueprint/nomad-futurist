@@ -6,6 +6,7 @@ import { fetchAuthSession } from "aws-amplify/auth";
 import { type FormEvent, useEffect, useState } from "react";
 
 import "../../../auth/amplify-config";
+import { canValidate as hasValidationAccess } from "@/lib/roles";
 import { mockProjects } from "./mock-projects";
 import styles from "./ValidationForm.module.css";
 
@@ -17,24 +18,12 @@ type SubmissionStatus = "idle" | "submitting" | "success" | "error";
 type SubmissionAction = "created" | "updated" | null;
 type Access = "checking" | "allowed" | "denied";
 
-
-const ALLOWED_GROUPS = new Set([
-  "Admin",
-  "TechnicalStaff",
-  "Mentors"
-])
-
 const initialValidation = {
   decision: "",
   feedback: "",
   questions: "",
   nextSteps: "",
 };
-
-function hasValidationAccess(groups: unknown): boolean {
-  return Array.isArray(groups) &&
-    groups.some((group) => typeof (group) === "string" && ALLOWED_GROUPS.has(group));
-}
 
 export default function ValidationForm({ projectId }: ValidationFormProps) {
   const router = useRouter();
