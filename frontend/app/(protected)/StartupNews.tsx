@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import type { StartupStory } from "../startup-news";
+import type { StartupNewsTopic, StartupStory } from "../startup-news";
 import styles from "./Portal.module.css";
 
 type NewsState = {
@@ -32,7 +32,7 @@ export default function StartupNews({
   fallback,
   visible = true,
 }: {
-  topic: "startups" | "edge-computing";
+  topic: StartupNewsTopic;
   limit: number;
   fallback: ReactNode;
   visible?: boolean;
@@ -132,14 +132,17 @@ export default function StartupNews({
       {!hasStories && (result || status === "unavailable") && fallback}
       {stories.slice(0, limit).map((story) => (
         <article className={styles.card} key={story.id}>
-          <p className={styles.eyebrow}>News · Hacker News</p>
+          <p className={styles.eyebrow}>News{story.source && ` · ${story.source}`}</p>
           <h3 className={styles.cardTitle}>{story.title}</h3>
           <p className={styles.small}>
-            {story.publisher} · Posted on Hacker News <time dateTime={story.postedAt}>{postedDate.format(new Date(story.postedAt))}</time>
+            {story.publisher} · {story.source ? `Posted on ${story.source} ` : "Posted "}
+            <time dateTime={story.postedAt}>{postedDate.format(new Date(story.postedAt))}</time>
           </p>
           <div className={styles.storyLinks}>
             <a className={styles.source} href={story.url}>Read the article <span aria-hidden="true">→</span></a>
-            <a className={styles.source} href={`https://news.ycombinator.com/item?id=${story.id}`}>Hacker News discussion</a>
+            {story.secondaryLink && (
+              <a className={styles.source} href={story.secondaryLink.url}>{story.secondaryLink.label}</a>
+            )}
           </div>
         </article>
       ))}

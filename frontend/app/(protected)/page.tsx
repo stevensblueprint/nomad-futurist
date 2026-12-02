@@ -78,7 +78,7 @@ export default function UserPortal() {
           {project
             ? "Updates about edge computing, the focus of the sample EdgeLoop project."
             : category === "News"
-              ? "Recent startup stories from the Hacker News community."
+              ? "Recent startup stories."
               : "Fresh perspectives, open doors and conversations worth joining."}
         </p>
         <div className={styles.filters}>
