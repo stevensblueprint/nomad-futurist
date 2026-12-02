@@ -10,8 +10,10 @@ import json
 from typing import Any
 
 
-MOCK_PROJECT_IDS = frozenset({"project-123", "project-456"})
-MOCK_VALIDATION_PROJECT_IDS = frozenset({"project-456"})
+# Mirrors the shared frontend mock dataset (frontend/lib/mockProjects.ts) so the
+# "Open validation form" links from My Projects resolve against this mock API.
+MOCK_PROJECT_IDS = frozenset({"proj-edgeloop", "proj-thermaliq", "proj-ecogrid"})
+MOCK_VALIDATION_PROJECT_IDS = frozenset({"proj-thermaliq"})
 
 
 def handler(event: dict[str, Any], context: Any) -> dict[str, Any]:

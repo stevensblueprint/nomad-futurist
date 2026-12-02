@@ -35,6 +35,11 @@ export interface Project {
   targetDate?: string;
   /** ISO 8601 date-time. */
   updatedAt: string;
+  /**
+   * True once a validation report exists for the project. The validation form
+   * uses this to choose between creating (POST) and updating (PATCH) a report.
+   */
+  hasValidation?: boolean;
   /** True for illustrative records; removed once projects come from the API. */
   isSample?: boolean;
 }

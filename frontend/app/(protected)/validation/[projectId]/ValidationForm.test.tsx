@@ -34,7 +34,7 @@ describe("ValidationForm", () => {
 
   it("redirects unauthenticated users without showing the form", async () => {
     fetchAuthSession.mockResolvedValue({ tokens: undefined });
-    render(<ValidationForm projectId="project-123" />);
+    render(<ValidationForm projectId="proj-edgeloop" />);
     expect(await screen.findByText("Checking your sign-in…")).toBeVisible();
     await vi.waitFor(() => expect(replace).toHaveBeenCalledWith("/sign-in"));
     expect(screen.queryByRole("button", { name: "Submit validation" })).not.toBeInTheDocument();
@@ -48,7 +48,7 @@ describe("ValidationForm", () => {
           idToken: { payload: { "cognito:groups": [group] }, toString: () => "token" },
         },
       });
-      render(<ValidationForm projectId="project-123" />);
+      render(<ValidationForm projectId="proj-edgeloop" />);
       expect(await screen.findByRole("heading", { name: "Validation access required" })).toBeVisible();
       expect(screen.queryByRole("button", { name: "Submit validation" })).not.toBeInTheDocument();
     },
@@ -66,14 +66,14 @@ describe("ValidationForm", () => {
         idToken: { payload: { "cognito:groups": groups }, toString: () => "allowed-token" },
       },
     });
-    render(<ValidationForm projectId="project-123" />);
+    render(<ValidationForm projectId="proj-edgeloop" />);
     expect(await screen.findByRole("button", { name: "Submit validation" })).toBeVisible();
   });
 
   it("does not submit when the session expires after the form opens", async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
-    render(<ValidationForm projectId="project-123" />);
+    render(<ValidationForm projectId="proj-edgeloop" />);
     await screen.findByRole("button", { name: "Submit validation" });
     fetchAuthSession.mockResolvedValueOnce({ tokens: undefined });
     const user = userEvent.setup();
@@ -89,7 +89,7 @@ describe("ValidationForm", () => {
   it("does not submit when the allowed group is removed", async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
-    render(<ValidationForm projectId="project-123" />);
+    render(<ValidationForm projectId="proj-edgeloop" />);
     await screen.findByRole("button", { name: "Submit validation" });
     fetchAuthSession.mockResolvedValueOnce({ tokens: { idToken: { payload: { "cognito:groups": ["Founders"] }, toString: () => "founder-token" } } });
     const user = userEvent.setup();
@@ -105,7 +105,7 @@ describe("ValidationForm", () => {
   it.each([[401, "/sign-in"], [403, null]])("handles API %i without reporting success", async (status, redirect) => {
     vi.stubEnv("NEXT_PUBLIC_PROJECT_API_URL", "https://api.example.test/dev");
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("{}", { status })));
-    render(<ValidationForm projectId="project-123" />);
+    render(<ValidationForm projectId="proj-edgeloop" />);
     await screen.findByRole("button", { name: "Submit validation" });
     const user = userEvent.setup();
     await user.selectOptions(screen.getByLabelText("Validation decision"), "approved");
@@ -129,7 +129,7 @@ describe("ValidationForm", () => {
     });
     const fetchMock = vi.fn().mockResolvedValue(new Response("{}", { status: 201 }));
     vi.stubGlobal("fetch", fetchMock);
-    render(<ValidationForm projectId="project-123" />);
+    render(<ValidationForm projectId="proj-edgeloop" />);
     await screen.findByRole("button", { name: "Submit validation" });
 
     const user = userEvent.setup();
@@ -140,7 +140,7 @@ describe("ValidationForm", () => {
     await user.click(screen.getByRole("button", { name: "Submit validation" }));
 
     expect(fetchMock).toHaveBeenCalledWith(
-      "https://api.example.test/dev/validation/projects/project-123",
+      "https://api.example.test/dev/validation/projects/proj-edgeloop",
       {
         method: "POST",
         headers: {
@@ -166,7 +166,7 @@ describe("ValidationForm", () => {
     vi.stubGlobal("fetch", fetchMock);
     const user = userEvent.setup();
 
-    render(<ValidationForm projectId="project-123" />);
+    render(<ValidationForm projectId="proj-edgeloop" />);
     await screen.findByRole("button", { name: "Submit validation" });
 
     await user.selectOptions(screen.getByLabelText("Validation decision"), "approved");
@@ -176,7 +176,7 @@ describe("ValidationForm", () => {
     await user.click(screen.getByRole("button", { name: "Submit validation" }));
 
     expect(fetchMock).toHaveBeenCalledWith(
-      "https://api.example.test/dev/validation/projects/project-123",
+      "https://api.example.test/dev/validation/projects/proj-edgeloop",
       {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: "staff-token" },
@@ -206,7 +206,7 @@ describe("ValidationForm", () => {
     vi.stubGlobal("fetch", fetchMock);
     const user = userEvent.setup();
 
-    render(<ValidationForm projectId="project-123" />);
+    render(<ValidationForm projectId="proj-edgeloop" />);
     await screen.findByRole("button", { name: "Submit validation" });
 
     await user.selectOptions(screen.getByLabelText("Validation decision"), "approved");
@@ -226,7 +226,7 @@ describe("ValidationForm", () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("{}", { status: 500 })));
     const user = userEvent.setup();
 
-    render(<ValidationForm projectId="project-123" />);
+    render(<ValidationForm projectId="proj-edgeloop" />);
     await screen.findByRole("button", { name: "Submit validation" });
 
     await user.selectOptions(screen.getByLabelText("Validation decision"), "approved");
@@ -246,7 +246,7 @@ describe("ValidationForm", () => {
     vi.stubGlobal("fetch", fetchMock);
     const user = userEvent.setup();
 
-    render(<ValidationForm projectId="project-456" />);
+    render(<ValidationForm projectId="proj-thermaliq" />);
     await screen.findByRole("button", { name: "Submit validation" });
 
     await user.selectOptions(screen.getByLabelText("Validation decision"), "approved");
@@ -256,7 +256,7 @@ describe("ValidationForm", () => {
     await user.click(screen.getByRole("button", { name: "Submit validation" }));
 
     expect(fetchMock).toHaveBeenCalledWith(
-      "https://api.example.test/dev/validation/projects/project-456",
+      "https://api.example.test/dev/validation/projects/proj-thermaliq",
       expect.objectContaining({ method: "PATCH", headers: { "Content-Type": "application/json", Authorization: "staff-token" } }),
     );
     expect(await screen.findByText("Validation updated successfully.")).toBeVisible();

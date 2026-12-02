@@ -4,6 +4,11 @@ import type { Project } from "@/types/project";
  * Hard-coded sample projects used until the projects API is wired up.
  * Presentation components never import this file directly; they receive
  * records through props from `lib/projects.ts`.
+ *
+ * This is the single mock dataset for the portal: the validation form's project
+ * lookup is derived from it, and the mock Validation Lambda
+ * (`infrastructure/functions/validation/main.py`) accepts the same project IDs.
+ * Keep the two in step when adding or renaming records.
  */
 export const MOCK_PROJECTS: Project[] = [
   {
@@ -21,6 +26,7 @@ export const MOCK_PROJECTS: Project[] = [
     startedAt: "2026-11-04",
     targetDate: "2027-02-28",
     updatedAt: "2026-11-14T15:20:00Z",
+    hasValidation: false,
     isSample: true,
   },
   {
@@ -38,6 +44,7 @@ export const MOCK_PROJECTS: Project[] = [
     startedAt: "2026-08-18",
     targetDate: "2027-05-15",
     updatedAt: "2026-11-10T09:05:00Z",
+    hasValidation: true,
     isSample: true,
   },
   {
@@ -53,6 +60,7 @@ export const MOCK_PROJECTS: Project[] = [
     stage: "registration",
     startedAt: "2026-11-12",
     updatedAt: "2026-11-12T18:40:00Z",
+    hasValidation: false,
     isSample: true,
   },
 ];
