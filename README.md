@@ -169,7 +169,7 @@ Otherwise, request the values from the project lead. **Do not run `cdk deploy` t
 | Next.js development server on `localhost:3000` | Cognito User Pool for sign-up, sign-in, and confirmation |
 | React pages, styling, and client-side validation | SES-backed email delivery configured for Cognito |
 | Frontend tests, linting, and builds | API Gateway and Lambda for project registration and other API routes |
-| Local `.env.local` configuration | Existing RDS and networking resources (not yet integrated into project persistence) |
+| Local `.env.local` configuration | PostgreSQL RDS (`db-nomad`) and private networking for project persistence |
 
 You can work on styling and UI components without deploying AWS resources. Authentication and API integration tests, however, require working connections to the corresponding remote services.
 
@@ -214,8 +214,11 @@ Other frontend directories are present, but their presence alone does not mean t
 - Founder sign-up calls Cognito and requires email confirmation. On confirmation, the Post-Confirmation Lambda assigns the **Founders** group.
 - The frontend supports automatic sign-in when Cognito completes that flow, with a sign-in fallback.
 - The Project Registration form sends an authenticated `POST /projects` request to API Gateway.
-- **Project submissions currently return a validated temporary response and are not persisted to PostgreSQL.** A successful API response does not create a saved project record.
+- The Registration Lambda saves projects as drafts in PostgreSQL and associates each project with the authenticated Founder in the same transaction.
+- The API supports listing and retrieving saved projects, updating owned drafts, and submitting drafts for review (`pending`). Admin, TechnicalStaff, and Mentor accounts have read access; modifications require Founder membership and project ownership.
 - Email verification delivery depends on SES configuration and the account's current sending permissions. If the email never arrives, confirm the relevant AWS configuration with the infrastructure team.
+
+Persistence requires migration 0011, the database secret, and the updated Lambda infrastructure to be deployed. Starting the local frontend does not deploy these changes. Confirm the shared environment's deployment status with the infrastructure team.
 
 **Stopping `npm run dev` or closing the terminal does not, by itself, guarantee that the browser's Cognito session is signed out.** Use the application's sign-out action when appropriate; session lifecycle requirements are handled separately from local server startup.
 
@@ -258,7 +261,7 @@ The root `build` and `lint` scripts operate on the frontend. The two test script
 | Confirmation code email does not arrive | Check Cognito user confirmation status and SES identity/sandbox/sending restrictions with the AWS team |
 | Browser reports a CORS error | Confirm the port/origin and the API URL; CORS must be corrected in the deployed API configuration, not bypassed in the browser |
 | `POST /projects` returns `401` or `403` | Check signed-in session and **Founders** group membership |
-| `POST /projects` succeeds but project disappears | Expected for current scope: the handler does not save projects to PostgreSQL |
+| `POST /projects` succeeds but project is missing | Confirm the API URL points to the updated deployment; retrieve the returned `projectId` using the same Founder account |
 | Environment changes do not appear | Stop and restart `npm run dev` after editing `.env.local` |
 
 Avoid changing the shared AWS infrastructure to work around a local setup issue without discussing it with the infrastructure lead.
@@ -301,12 +304,16 @@ The CDK app uses **one stack, `NomadStack`**, deployed to **`us-east-1`**. Its c
 | Construct | Declared scope |
 | --- | --- |
 | `AuthConstruct` | Cognito User Pool and SPA app client, `Founders`/`TechnicalStaff`/`Mentors`/`Admin` groups, Post-Confirmation and admin-provisioning Lambdas, existing SES domain-identity reference |
-| `ApiConstruct` | REST API Gateway (`nomad-project-api`, stage `dev`), registration/validation Lambda integrations, admin user provisioning route, API logging and CORS |
+| `ApiConstruct` | REST API Gateway (`nomad-project-api`, stage `dev`), registration/validation Lambda integrations, registration VPC and Secrets Manager access, admin user provisioning route, API logging and CORS |
 | `DatabaseConstruct` | Existing PostgreSQL RDS and VPC resources represented through `CfnInclude` and `rds_template.yaml` |
 | `NotificationConstruct` | Placeholder: SQS/notification processing are not yet implemented |
 | `StorageConstruct` | Placeholder: S3 document storage is not yet implemented |
 
-**Current implementation limits:** Project registration returns a mock/temporary response rather than writing to RDS. Several project and validation endpoints are scaffolding. The presence of S3/SQS placeholders does not mean those AWS resources are deployed by this app.
+Registration uses the existing private RDS instance, retrieves credentials from Secrets Manager through a VPC endpoint, and verifies the database's TLS certificate. The deployment packages a Python 3.12 ARM64-compatible PostgreSQL driver.
+
+Before deploying registration persistence, apply migration 0011 using the [database migration guide](backend/migrations/README.md) and provide the `RegistrationDbSecretArn` CloudFormation parameter (confirm its generated name in the synthesized template). The secret must contain `username` and `password`. Coordinate the Secrets Manager endpoint with the Validation Lambda developer to avoid creating a duplicate.
+
+**Current implementation limits:** Project Validation remains mock-backed, and document uploads are not supported. The presence of S3/SQS placeholders does not mean those AWS resources are deployed by this app.
 
 ### Install the optional Python CDK dependencies
 
