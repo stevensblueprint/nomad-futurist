@@ -244,6 +244,7 @@ npx cdk destroy NomadMigrationStack -c deploy_migrator=true
 | `verify` | `{"action":"verify","password":"..."}` | verify the deployed schema |
 | `report` | `{"action":"report","password":"..."}` | dump the schema as JSON (structure + hash) |
 | `integrity` | `{"action":"integrity","password":"..."}` | run the constraint tests plus a check that the schema matches Section 5 of the design doc and the structural requirements of issue #44; every test is rolled back |
+| `seed` | `{"action":"seed","confirm":"dev-data","password":"..."}` | insert development projects; requires the exact confirmation value |
 | `down` | `{"action":"down","steps":N,"confirm":"drop-data","password":"..."}` | revert the newest N versions (`steps` is required) |
 
 The result is JSON: `{"exitCode": n, "ok": bool, "output": text}`. The password
@@ -390,9 +391,8 @@ Change `PGDATABASE`. No SQL changes are needed.
 
 ## 10. Connecting Lambdas later
 
-Out of scope for now. The application Lambdas are not in the VPC, so wiring them
-to RDS needs separate work (VPC config, security group access, and a way to
-supply the database credentials).
+The Validation Lambda now uses PostgreSQL. See Section 12 for its tests and
+development seed. Other application Lambdas need separate connection work.
 
 ## 11. Compare a database with the repository (report)
 
@@ -430,3 +430,85 @@ diff <(jq -S .schema report_local.json) <(jq -S .schema report_target.json)
 The `hash` covers structure and applied migration checksums but not row counts
 or the server version. `row_counts` shows whether each table holds data
 (`schema_migrations` should equal the number of applied migrations).
+
+## 12. Validation Lambda
+
+### Integration tests
+
+Run these tests only against a disposable PostgreSQL server. They commit data
+through the Lambda handler and check it through separate connections. Each test
+truncates `users`, `projects`, and their dependent tables before and after use.
+The tests refuse to run when `INTEGRITY_TARGET_DSN` is set. Do not point
+`TEST_DATABASE_URL` at a database that contains data you need to keep.
+
+From `backend/`:
+
+```bash
+unset INTEGRITY_TARGET_DSN
+eval "$(scripts/test-db.sh start)"
+uv run --with boto3 pytest tests/db/test_validation_lambda_db.py
+# Run the complete backend suite:
+uv run --with boto3 pytest
+scripts/test-db.sh stop
+```
+
+The harness requires Docker and starts PostgreSQL 18 on `127.0.0.1:55432`.
+The `migrated_dsn` fixture creates a test database and applies all migrations.
+The tests load the Lambda module by path and set `DATABASE_URL` to that test
+database. This skips IAM authentication and TLS for the local connection. No AWS
+credentials are needed. The `--with boto3` option supplies the import required
+by the shared Lambda database helper; it does not change the backend dependency
+files. If the tests fail, still run `scripts/test-db.sh stop`.
+
+Coverage includes project eligibility, GET with and without a report, committed
+POST data, duplicate POST, partial PATCH by a different reviewer, all three
+decision values, transaction rollback, connection-cache reset, and reviewer
+creation and reuse with an email change. Saving a validation does not change
+the project status.
+
+### Development seed
+
+`backend/seeds/dev_validation_seed.sql` inserts one placeholder user and two
+projects. One project is `pending`; the other is `under_review`. It inserts no
+validations. All IDs are fixed, and `ON CONFLICT DO NOTHING` leaves existing
+rows unchanged. The integration test runs the file twice in separate
+transactions and checks that the rows do not change.
+
+Apply the migrations before the seed. For the private development RDS database,
+use the migrator Lambda with this payload:
+
+```json
+{"action":"seed","confirm":"dev-data","password":"<database password>"}
+```
+
+The confirmation must be exactly `dev-data`. This is a development-data guard,
+not a check of the target environment. Check the target before use. Use the
+private payload-file method in Section 5.4 to supply the password. The helper
+shown there does not add `confirm`; add `confirm:"dev-data"` to its payload for
+this action. Do not put a real password in shell history or source files.
+The handler uses one transaction, removes `PGPASSWORD` after the run, and does
+not log or return the password or database error text. The seed file is included
+in the migrator bundle and its asset hash.
+
+Remove the development projects by these IDs when real registrations replace
+them, then remove the placeholder user if it has no remaining references:
+
+- Pending project: `54000000-0000-4000-8000-000000000101`
+- Project under review: `54000000-0000-4000-8000-000000000102`
+- Placeholder user: `54000000-0000-4000-8000-000000000001`
+
+### Database user and IAM authentication
+
+Migration `0011` creates the `nomad_app` user. It has no password. On RDS it is
+a member of `rds_iam`, so it signs in only with a short-lived IAM token. The
+Validation Lambda role may call `rds-db:connect` for this one user and no other.
+
+Grants: `SELECT, INSERT, UPDATE` on `users` and `validation`, `SELECT` on
+`projects`. The user cannot delete rows, change the schema, or read other
+tables. The integration tests run the Lambda as `nomad_app` (`SET ROLE`), so a
+missing grant fails there before deployment. Migrations still run as the
+master user `nomad`.
+
+IAM authentication must be enabled on the RDS instance
+(`EnableIAMDatabaseAuthentication: true` in `rds_template.yaml`). Down-migration
+`0011` revokes the grants but keeps the cluster-wide role.

@@ -20,6 +20,7 @@ from constructs import Construct
 REPO_ROOT = Path(__file__).resolve().parents[2]
 HANDLER_DIR = REPO_ROOT / "infrastructure" / "functions" / "db_migrator"
 MIGRATIONS_DIR = REPO_ROOT / "backend" / "migrations"
+SEED_FILE = REPO_ROOT / "backend" / "seeds" / "dev_validation_seed.sql"
 TESTS_DIR = REPO_ROOT / "backend" / "tests" / "db"
 INTEGRITY_TEST_FILES = ("conftest.py", "test_integrity.py", "test_section5.py")
 # typing_extensions is listed on purpose: psycopg needs it on Python 3.12 only, and pip
@@ -34,6 +35,7 @@ def _source_files() -> list[Path]:
     files += [MIGRATIONS_DIR / "migrate.py", MIGRATIONS_DIR / "verify.py", MIGRATIONS_DIR / "report.py"]
     files += sorted((MIGRATIONS_DIR / "versions").glob("*.sql"))
     files += [TESTS_DIR / name for name in INTEGRITY_TEST_FILES]
+    files += [SEED_FILE]
     return files
 
 
@@ -55,6 +57,8 @@ class _LocalBundling:
         out = Path(output_dir)
         shutil.copy2(HANDLER_DIR / "handler.py", out / "handler.py")
         shutil.copy2(HANDLER_DIR / "rds-global-bundle.crt", out / "rds-global-bundle.crt")
+        (out / "seeds").mkdir()
+        shutil.copy2(SEED_FILE, out / "seeds" / SEED_FILE.name)
         shutil.copytree(MIGRATIONS_DIR / "versions", out / "migrations" / "versions", ignore=_IGNORE)
         for name in ("migrate.py", "verify.py", "report.py"):
             shutil.copy2(MIGRATIONS_DIR / name, out / "migrations" / name)

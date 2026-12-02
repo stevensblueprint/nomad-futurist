@@ -3,7 +3,6 @@ import { render, screen, within, fireEvent, cleanup } from "@testing-library/rea
 import type { Project } from "../lib/project-types";
 import ProjectsDashboard from "../app/(protected)/projects/ProjectsDashboard";
 import { PortalUserProvider } from "../app/components/portal/PortalUserContext";
-import { mockProjects as validationMockProjects } from "../app/(protected)/validation/[projectId]/mock-projects";
 import { ProjectCard } from "../components/projects/ProjectCard";
 import { MOCK_PROJECTS } from "../lib/mockProjects";
 import { formatDate } from "../lib/format";
@@ -117,18 +116,6 @@ describe("ProjectsDashboard", () => {
       "/registration",
     );
     expect(screen.queryByRole("button", { name: "Filter projects" })).toBeNull();
-  });
-});
-
-describe("mock dataset consolidation", () => {
-  it("exposes every dashboard project to the validation form with its validation state", () => {
-    expect(Object.keys(validationMockProjects).sort()).toEqual(MOCK_PROJECTS.map((p) => p.projectId).sort());
-    for (const project of MOCK_PROJECTS) {
-      expect(validationMockProjects[project.projectId]).toEqual({
-        name: project.projectName,
-        hasValidation: project.hasValidation ?? false,
-      });
-    }
   });
 });
 

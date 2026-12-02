@@ -8,7 +8,7 @@ from stacks.nomad_stack import NomadStack
 
 class ValidationRouteTest(unittest.TestCase):
     def test_every_validation_method_uses_the_existing_cognito_authorizer(self) -> None:
-        app = cdk.App()
+        app = cdk.App(context={"aws:cdk:bundling-stacks": []})
         resources = assertions.Template.from_stack(
             NomadStack(app, "ValidationAuthStack")
         ).to_json()["Resources"]
@@ -44,7 +44,7 @@ class ValidationRouteTest(unittest.TestCase):
         self.assertEqual("NONE", methods[(projects_id, "OPTIONS")]["AuthorizationType"])
 
     def test_validation_project_patch_route_targets_the_validation_lambda(self) -> None:
-        app = cdk.App()
+        app = cdk.App(context={"aws:cdk:bundling-stacks": []})
         stack = NomadStack(app, "TestNomadStack")
         template = assertions.Template.from_stack(stack)
         resources = template.to_json()["Resources"]
@@ -90,7 +90,7 @@ class ValidationRouteTest(unittest.TestCase):
         )
 
     def test_validation_project_post_route_targets_the_validation_lambda(self) -> None:
-        app = cdk.App()
+        app = cdk.App(context={"aws:cdk:bundling-stacks": []})
         stack = NomadStack(app, "TestNomadStack")
         resources = assertions.Template.from_stack(stack).to_json()["Resources"]
 

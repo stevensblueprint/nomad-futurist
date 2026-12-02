@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 import unittest
 
 import aws_cdk as cdk
@@ -142,3 +143,28 @@ class BundleRequirementsTest(unittest.TestCase):
         self.assertIn("test_section5.py", INTEGRITY_TEST_FILES)
         names = {p.name for p in _source_files()}
         self.assertIn("test_section5.py", names)
+
+
+def test_seed_file_is_in_migrator_source_hash(monkeypatch):
+    from nomad_constructs import migration_construct as migration
+
+    seed = migration.REPO_ROOT / "backend/seeds/dev_validation_seed.sql"
+    assert seed in migration._source_files()
+    before = migration.source_hash()
+    assert migration.source_hash() == before
+    read_bytes = Path.read_bytes
+    monkeypatch.setattr(
+        Path, "read_bytes",
+        lambda path: read_bytes(path) + (b"\n-- changed seed" if path == seed else b""),
+    )
+    assert migration.source_hash() != before
+
+
+def test_local_migrator_bundle_contains_seed(tmp_path, monkeypatch):
+    from nomad_constructs import migration_construct as migration
+
+    monkeypatch.setattr(migration.subprocess, "run", lambda *args, **kwargs: None)
+    assert migration._LocalBundling().try_bundle(str(tmp_path), None)
+    assert (tmp_path / "seeds/dev_validation_seed.sql").read_bytes() == (
+        migration.REPO_ROOT / "backend/seeds/dev_validation_seed.sql"
+    ).read_bytes()

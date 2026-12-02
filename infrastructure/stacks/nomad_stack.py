@@ -15,7 +15,12 @@ class NomadStack(cdk.Stack):
 
         # Instantiate application infrastructure constructs
         auth = AuthConstruct(self, "Auth")
-        api = ApiConstruct(self, "Api", user_pool_id=auth.user_pool.ref, admin_user_provisioning_lambda=auth.admin_user_provisioning_lambda,)
         database = DatabaseConstruct(self, "Database")
+        api = ApiConstruct(
+            self, "Api",
+            user_pool_id=auth.user_pool.ref,
+            admin_user_provisioning_lambda=auth.admin_user_provisioning_lambda,
+            database=database.access,
+        )
         notification = NotificationConstruct(self, "Notification")
         storage = StorageConstruct(self, "Storage")
