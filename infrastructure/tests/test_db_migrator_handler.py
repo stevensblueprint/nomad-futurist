@@ -228,3 +228,88 @@ class HandlerTest(unittest.TestCase):
             self.invoke({"action": "status", "password": PASSWORD})
             self.assertEqual("5432", os.environ["PGPORT"])
             self.assertEqual("postgres", os.environ["PGDATABASE"])
+
+    def test_seed_requires_exact_confirmation_before_running(self) -> None:
+        with mock.patch.object(self.handler, "_run_seed", create=True) as runner:
+            for confirm in (None, "", "yes", "drop-data", "DEV-DATA", "dev-data ", True):
+                with self.subTest(confirm=confirm):
+                    result = self.invoke({"action": "seed", "confirm": confirm, "password": PASSWORD})
+                    self.assertEqual(2, result["exitCode"])
+                    self.assertFalse(result["ok"])
+                    self.assertIn('seed needs "confirm": "dev-data"', result["output"])
+            runner.assert_not_called()
+        self.assertEqual([], self.calls)
+
+    def test_seed_requires_a_non_empty_password(self) -> None:
+        with mock.patch.object(self.handler, "_run_seed", create=True) as runner:
+            for password in (None, "", 123, True):
+                result = self.invoke({"action": "seed", "confirm": "dev-data", "password": password})
+                self.assertEqual(2, result["exitCode"])
+                self.assertIn('a non-empty "password" string is required', result["output"])
+            runner.assert_not_called()
+
+    def test_seed_dispatches_to_seed_runner_and_redacts_output(self) -> None:
+        def run_seed():
+            self.assertEqual(PASSWORD, os.environ["PGPASSWORD"])
+            self.assertEqual("verify-full", os.environ["PGSSLMODE"])
+            return 0, f"seed complete {PASSWORD}"
+
+        with mock.patch.object(self.handler, "_run_seed", side_effect=run_seed, create=True) as runner:
+            result = self.invoke({"action": "seed", "confirm": "dev-data", "password": PASSWORD})
+        runner.assert_called_once_with()
+        self.assertTrue(result["ok"])
+        self.assertEqual("seed complete ***", result["output"])
+        self.assertNotIn(PASSWORD, json.dumps(result))
+        self.assertNotIn("PGPASSWORD", os.environ)
+        self.assertEqual([], self.calls)
+
+    def test_seed_executes_bundled_sql_in_a_connection_transaction(self) -> None:
+        connection = mock.MagicMock()
+        driver = mock.MagicMock()
+        driver.connect.return_value.__enter__.return_value = connection
+        with mock.patch.dict(sys.modules, {"psycopg": driver}):
+            result = self.invoke({"action": "seed", "confirm": "dev-data", "password": PASSWORD})
+        self.assertEqual(0, result["exitCode"], result)
+        self.assertTrue(result["ok"])
+        driver.connect.assert_called_once_with()
+        connection.execute.assert_called_once_with(self.handler.SEED_FILE.read_text())
+        driver.connect.return_value.__exit__.assert_called_once_with(None, None, None)
+        self.assertNotIn("PGPASSWORD", os.environ)
+        self.assertEqual([], self.calls)
+
+    def test_seed_errors_do_not_log_or_return_password_or_sql(self) -> None:
+        for operation in ("connect", "execute"):
+            with self.subTest(operation=operation):
+                driver = mock.Mock()
+                connection_context = mock.MagicMock()
+                driver.connect.return_value = connection_context
+                connection = connection_context.__enter__.return_value
+                error = RuntimeError(f"password={PASSWORD}; private SQL")
+                if operation == "connect":
+                    driver.connect.side_effect = error
+                else:
+                    connection.execute.side_effect = error
+                with (
+                    mock.patch.dict(sys.modules, {"psycopg": driver}),
+                    mock.patch("sys.stdout") as stdout,
+                    mock.patch("sys.stderr") as stderr,
+                ):
+                    result = self.invoke({"action": "seed", "confirm": "dev-data", "password": PASSWORD})
+                self.assertEqual(3, result["exitCode"])
+                self.assertFalse(result["ok"])
+                self.assertNotIn(PASSWORD, json.dumps(result))
+                self.assertNotIn("private SQL", json.dumps(result))
+                stdout.write.assert_not_called()
+                stderr.write.assert_not_called()
+                self.assertNotIn("PGPASSWORD", os.environ)
+                if operation == "execute":
+                    self.assertIs(RuntimeError, connection_context.__exit__.call_args.args[0])
+
+    def test_seed_missing_file_returns_a_safe_error(self) -> None:
+        seed_file = mock.Mock()
+        seed_file.read_text.side_effect = FileNotFoundError(PASSWORD)
+        with mock.patch.object(self.handler, "SEED_FILE", seed_file, create=True):
+            result = self.invoke({"action": "seed", "confirm": "dev-data", "password": PASSWORD})
+        self.assertEqual(3, result["exitCode"])
+        self.assertNotIn(PASSWORD, json.dumps(result))
+        self.assertNotIn("PGPASSWORD", os.environ)
