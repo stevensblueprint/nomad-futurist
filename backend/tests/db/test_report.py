@@ -16,7 +16,7 @@ from conftest import REAL_VERSIONS, insert_user
 EXPECTED_TABLES = {
     "users", "founder_profiles", "projects", "project_founders",
     "project_progress_state", "project_documents", "validation", "tasks",
-    "nda_acceptances", "schema_migrations",
+    "nda_acceptances", "schema_migrations", "registration_idempotency",
 }
 
 
@@ -33,9 +33,9 @@ def test_report_of_fully_migrated_fresh_database(fresh_db_url):
         r = report.build_report(c)
 
     assert set(r["schema"]["tables"]) == EXPECTED_TABLES
-    assert [m["version"] for m in r["migrations"]] == [f"{i:04d}" for i in range(1, 11)]
+    assert [m["version"] for m in r["migrations"]] == [f"{i:04d}" for i in range(1, 12)]
     assert set(r["row_counts"]) == EXPECTED_TABLES
-    assert r["row_counts"]["schema_migrations"] == 10
+    assert r["row_counts"]["schema_migrations"] == 11
     assert all(v == 0 for k, v in r["row_counts"].items() if k != "schema_migrations")
     assert re.fullmatch(r"[0-9a-f]{64}", r["hash"])
 
