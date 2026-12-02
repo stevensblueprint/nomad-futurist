@@ -16,7 +16,7 @@ class ValidationLambdaTest(unittest.TestCase):
     @staticmethod
     def event(
         body: str,
-        project_id: str = "project-123",
+        project_id: str = "proj-edgeloop",
         method: str = "PATCH",
         groups: object = "TechnicalStaff",
     ) -> dict[str, object]:
@@ -48,7 +48,7 @@ class ValidationLambdaTest(unittest.TestCase):
                 with self.subTest(groups=groups, method=method, resource=resource):
                     event = self.event(
                         '{"decision":"approved"}',
-                        project_id="project-456",
+                        project_id="proj-thermaliq",
                         method=method,
                         groups=groups,
                     )
@@ -76,7 +76,7 @@ class ValidationLambdaTest(unittest.TestCase):
         self.assertEqual(validation, json.loads(create["body"])["validation"])
 
         update = handler(
-            self.event(json.dumps(validation), project_id="project-456", method="PATCH", groups="Admin"),
+            self.event(json.dumps(validation), project_id="proj-thermaliq", method="PATCH", groups="Admin"),
             None,
         )
         self.assertEqual(200, update["statusCode"])
@@ -90,11 +90,11 @@ class ValidationLambdaTest(unittest.TestCase):
             "nextSteps": "Proceed to review.",
         }
 
-        result = handler(self.event(json.dumps(validation), project_id="project-456"), None)
+        result = handler(self.event(json.dumps(validation), project_id="proj-thermaliq"), None)
 
         self.assertEqual(200, result["statusCode"])
         self.assertEqual(
-            {"projectId": "project-456", "validation": validation},
+            {"projectId": "proj-thermaliq", "validation": validation},
             json.loads(result["body"]),
         )
 
@@ -115,7 +115,7 @@ class ValidationLambdaTest(unittest.TestCase):
         self.assertEqual(201, result["statusCode"])
         self.assertEqual(
             {
-                "projectId": "project-123",
+                "projectId": "proj-edgeloop",
                 "validation": validation,
                 "action": "created",
             },
@@ -128,7 +128,7 @@ class ValidationLambdaTest(unittest.TestCase):
         result = handler(
             self.event(
                 json.dumps(validation),
-                project_id="project-456",
+                project_id="proj-thermaliq",
                 method="POST",
             ),
             None,
