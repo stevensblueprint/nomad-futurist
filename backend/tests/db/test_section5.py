@@ -298,6 +298,7 @@ DEVIATIONS: dict[str, dict] = {
     },
     "extra_table": {
         "schema_migrations": {"reason": "migration runner bookkeeping, not an application table"},
+        "registration_idempotency": {"reason": "issue #53 retry protection"},
     },
 }
 
@@ -511,6 +512,8 @@ def test_public_tables_match_section5_plus_schema_migrations(conn):
 @pytest.mark.parametrize("table", list(SECTION5_TABLES))
 def test_column_names_and_order(conn, table):
     expected = [name for name, _, _ in SECTION5_TABLES[table]]
+    if table == "projects":
+        expected.append("linkedin_url")  # issue #53 project URL
     actual = [c["name"] for c in _columns(conn)[table]]
     assert actual == expected, (
         f"{table}: column names/order differ; expected {expected}, got {actual}"
@@ -604,6 +607,8 @@ def test_foreign_keys(conn):
         rule = "CASCADE" if (table, column) in CASCADE_FKS else "RESTRICT"
         expected[(table, column)] = (ref_table, ref_column, rule)
 
+    expected[("registration_idempotency", "user_id")] = ("users", "user_id", "CASCADE")
+    expected[("registration_idempotency", "project_id")] = ("projects", "project_id", "CASCADE")
     actual = _foreign_keys(conn)
     assert set(actual) == set(expected), (
         f"foreign keys differ: expected {sorted(expected)}, got {sorted(actual)}"

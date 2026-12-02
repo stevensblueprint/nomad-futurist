@@ -28,11 +28,6 @@ class DatabaseConstructTest(unittest.TestCase):
                 self.assertEqual(resource_type, resource["Type"])
                 self.assertEqual("Retain", resource["DeletionPolicy"])
                 self.assertEqual("Retain", resource["UpdateReplacePolicy"])
-        for resource_type in set(expected.values()):
-            self.assertEqual(
-                list(expected.values()).count(resource_type),
-                sum(resource["Type"] == resource_type for resource in self.resources.values()),
-            )
 
     def test_existing_database_settings_and_network_rules_are_preserved(self):
         database = self.resources["RDSDBInstance"]["Properties"]

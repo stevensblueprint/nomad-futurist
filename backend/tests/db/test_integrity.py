@@ -175,7 +175,7 @@ def test_deleting_project_removes_founder_links(conn):
 def test_cannot_delete_founder_linked_to_project(conn):
     pid, fid = insert_project(conn), insert_founder(conn)
     conn.execute("INSERT INTO project_founders (project_id, founder_id) VALUES (%s,%s)", (pid, fid))
-    expect(errors.RestrictViolation, conn, "DELETE FROM founder_profiles WHERE founder_id=%s", (fid,))
+    expect(errors.ForeignKeyViolation, conn, "DELETE FROM founder_profiles WHERE founder_id=%s", (fid,))
 
 
 # ---- project_progress_state --------------------------------------------------
@@ -385,7 +385,7 @@ def test_exactly_nine_application_tables(conn):
     names = {r[0] for r in conn.execute(
         "SELECT table_name FROM information_schema.tables WHERE table_schema='public' AND table_name <> 'schema_migrations'")}
     assert names == {"users", "founder_profiles", "projects", "project_founders", "project_progress_state",
-                     "project_documents", "validation", "tasks", "nda_acceptances"}
+                     "project_documents", "validation", "tasks", "nda_acceptances", "registration_idempotency"}
 
 
 def test_full_down_then_up_round_trip(fresh_db_url):

@@ -5,7 +5,7 @@ import psycopg
 
 EXPECTED_TABLES = {
     "users", "founder_profiles", "projects", "project_founders", "project_progress_state",
-    "project_documents", "validation", "tasks", "nda_acceptances",
+    "project_documents", "validation", "tasks", "nda_acceptances", "registration_idempotency",
 }
 
 # (table, column, referenced table)
@@ -26,6 +26,8 @@ EXPECTED_FOREIGN_KEYS = {
     ("tasks", "owner_id", "users"),
     ("tasks", "assigned_by_id", "users"),
     ("nda_acceptances", "user_id", "users"),
+    ("registration_idempotency", "user_id", "users"),
+    ("registration_idempotency", "project_id", "projects"),
 }
 
 EXPECTED_INDEXES = {
@@ -38,6 +40,7 @@ EXPECTED_INDEXES = {
     "validation_pkey", "uq_validation_project_id", "idx_validation_reviewer_id", "idx_validation_updated_by",
     "tasks_pkey", "idx_tasks_project_id", "idx_tasks_owner_id", "idx_tasks_assigned_by_id", "idx_tasks_created_by_id",
     "nda_acceptances_pkey", "uq_nda_user_version",
+    "registration_idempotency_pkey", "idx_registration_idempotency_project_id",
 }
 
 EXPECTED_CHECKS = {

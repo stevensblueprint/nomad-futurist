@@ -1,0 +1,14 @@
+# Project registration persistence deployment
+
+The registration API uses the existing `db-nomad` private VPC, subnet, and security group. It requires a Secrets Manager secret containing JSON keys `username` and `password` for a database user with the necessary table and sequence permissions. Use a dedicated least-privilege database user; do not put credentials in CDK context, Lambda environment variables, or source control. The Lambda verifies the RDS certificate against the bundled AWS CA bundle.
+
+Before deployment, coordinate with the validation Lambda owner about the VPC endpoint, security groups, and shared database access. Confirm there is no existing Secrets Manager interface endpoint with private DNS enabled in this VPC; if one exists, reuse it rather than deploying a duplicate. Confirm the selected subnet's availability zone and DNS settings in the target account. The secret should use the AWS managed Secrets Manager key; a customer-managed KMS key requires an additional key policy and decrypt grant.
+
+1. Back up the database and apply migrations through the existing migrator process described in `backend/migrations/README.md`, including migration 0011. Migration 0011 adds `projects.linkedin_url` and the idempotency table; it does not copy existing founder profile URLs. Review the migration before running it.
+2. Create or identify the database secret securely in the same region. Review `cdk diff NomadStack` using the correct AWS account and profile. Pass the full secret ARN through the CloudFormation parameter `ApiRegistrationDbSecretArnEDFB1059` when deploying `NomadStack` (confirm the synthesized parameter name first). Do not pass the secret value.
+3. Deploy the stack after reviewing the diff and permissions. Verify the Lambda can reach both RDS and Secrets Manager and that the secret's database user can execute the registration queries.
+4. With a development Cognito Founder ID token, create a project, then retrieve it in a separate request. Check another Founder cannot retrieve or modify it, and check a staff token can read it. Exercise PATCH and submit, and confirm a second submission is rejected. Never use real production records for this verification.
+
+Clients can send a unique `Idempotency-Key` header on `POST /projects`. Retrying the same normalized payload and key returns the existing project; reusing the key for different input returns 409. Clients must retain the key across retries. `GET /projects` returns `{ "projects": [...] }`; individual operations return the existing registration object shape. Unauthorized ownership lookups return 404.
+
+The VPC endpoint and Lambda network access add ongoing AWS costs. Deployment and account-level verification are separate from local tests and must be performed in the intended development account.
