@@ -33,11 +33,12 @@ def handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
 
 
 def _handle(event: dict[str, Any], context: Any) -> dict[str, Any]:
-    method, resource = event.get("httpMethod"), event.get("resource")
-    routes = {("POST", "/projects"), ("GET", "/projects"),
+    method = event.get("httpMethod")
+    resource = event.get("resource")
+    supported = {("POST", "/projects"), ("GET", "/projects"),
               ("GET", "/projects/{projectId}"), ("PATCH", "/projects/{projectId}"),
               ("POST", "/projects/{projectId}/submit")}
-    if (method, resource) not in routes:
+    if (method, resource) not in supported:
         return _response(404, {"message": "Route not found."})
     claims = _claims(event)
     if not claims or not isinstance(claims.get("sub"), str) or not claims["sub"].strip():
