@@ -7,11 +7,14 @@ from aws_cdk import (
     aws_apigateway as apigw,
     aws_cognito as cognito,
     aws_iam as iam,
+    aws_ec2 as ec2,
+    aws_secretsmanager as secretsmanager,
     aws_lambda as lambda_,
     aws_logs as logs,
 )
 from constructs import Construct
 from nomad_constructs.lambda_asset import python_lambda_code
+from nomad_constructs.registration_asset import registration_code
 
 
 FUNCTIONS_ROOT = Path(__file__).resolve().parent.parent / "functions"
@@ -58,12 +61,37 @@ class ApiConstruct(Construct):
             removal_policy=cdk.RemovalPolicy.DESTROY,
         )
 
+        # Existing private subnet has no NAT; a private endpoint supplies Secrets Manager.
+        vpc = ec2.Vpc.from_vpc_attributes(self, "RegistrationVpc",
+            vpc_id="vpc-0a87c06973c80eb39", vpc_cidr_block="10.0.0.0/16", availability_zones=["us-east-1a"],
+            private_subnet_ids=["subnet-0855eb3b6313a0b17"])
+        subnet = ec2.Subnet.from_subnet_attributes(self, "RegistrationSubnet",
+            subnet_id="subnet-0855eb3b6313a0b17", availability_zone="us-east-1a")
+        lambda_sg = ec2.SecurityGroup(self, "RegistrationSecurityGroup", vpc=vpc,
+            description="Registration Lambda", allow_all_outbound=False)
+        db_sg = ec2.SecurityGroup.from_security_group_id(self, "RegistrationDbSecurityGroup", "sg-0b0e91786528e3f12")
+        db_sg.connections.allow_from(lambda_sg, ec2.Port.tcp(5432), "Registration to PostgreSQL")
+        endpoint_sg = ec2.SecurityGroup(self, "RegistrationSecretsEndpointSecurityGroup", vpc=vpc,
+            description="Secrets Manager endpoint", allow_all_outbound=False)
+        endpoint_sg.connections.allow_from(lambda_sg, ec2.Port.tcp(443), "Registration to Secrets Manager")
+        ec2.InterfaceVpcEndpoint(self, "RegistrationSecretsEndpoint", vpc=vpc,
+            service=ec2.InterfaceVpcEndpointAwsService.SECRETS_MANAGER,
+            subnets=ec2.SubnetSelection(subnets=[subnet]), security_groups=[endpoint_sg], private_dns_enabled=True, open=False)
+        secret_arn = cdk.CfnParameter(self, "RegistrationDbSecretArn", type="String", no_echo=True,
+            description="ARN of an existing Secrets Manager secret with username and password")
+        secret = secretsmanager.Secret.from_secret_complete_arn(self, "RegistrationDbSecret", secret_arn.value_as_string)
+        secret.grant_read(registration_lambda_role)
+        registration_lambda_role.add_managed_policy(iam.ManagedPolicy.from_aws_managed_policy_name(
+            "service-role/AWSLambdaVPCAccessExecutionRole"))
+
         registration_lambda = lambda_.Function(
             self,
             "ProjectRegistrationLambda",
             runtime=lambda_.Runtime.PYTHON_3_12,
             handler="main.handler",
-            code=python_lambda_code(FUNCTIONS_ROOT / "registration"),
+            code=registration_code(),
+            vpc=vpc, vpc_subnets=ec2.SubnetSelection(subnets=[subnet]),
+            security_groups=[lambda_sg],
             role=registration_lambda_role,
             memory_size=256,
             timeout=cdk.Duration.seconds(10),
@@ -71,6 +99,9 @@ class ApiConstruct(Construct):
             environment={
                 "ENVIRONMENT": "development",
                 "FRONTEND_ORIGIN": frontend_origin,
+                "DB_HOST": "db-nomad.cjee06yueexr.us-east-1.rds.amazonaws.com",
+                "DB_NAME": "postgres",
+                "DB_SECRET_ARN": secret.secret_arn,
             },
             log_group=registration_log_group,
         )
@@ -136,6 +167,7 @@ class ApiConstruct(Construct):
                 allow_headers=[
                     "Content-Type",
                     "Authorization",
+                    "Idempotency-Key",
                 ],
             ),
             cloud_watch_role=True,
@@ -158,7 +190,7 @@ class ApiConstruct(Construct):
                 type=response_type,
                 response_headers={
                     "Access-Control-Allow-Origin": f"'{frontend_origin}'",
-                    "Access-Control-Allow-Headers": "'Content-Type,Authorization'",
+                    "Access-Control-Allow-Headers": "'Content-Type,Authorization,Idempotency-Key'",
                     "Access-Control-Allow-Methods": "'GET,POST,PATCH,OPTIONS'",
                 },
             )
@@ -185,14 +217,14 @@ class ApiConstruct(Construct):
             authorization_type=apigw.AuthorizationType.COGNITO,
             authorizer=authorizer,
         )
-        projects.add_method("GET", registration_integration)
+        projects.add_method("GET", registration_integration, authorization_type=apigw.AuthorizationType.COGNITO, authorizer=authorizer)
 
         project_by_id = projects.add_resource("{projectId}")
-        project_by_id.add_method("GET", registration_integration)
-        project_by_id.add_method("PATCH", registration_integration)
+        project_by_id.add_method("GET", registration_integration, authorization_type=apigw.AuthorizationType.COGNITO, authorizer=authorizer)
+        project_by_id.add_method("PATCH", registration_integration, authorization_type=apigw.AuthorizationType.COGNITO, authorizer=authorizer)
 
         project_submit = project_by_id.add_resource("submit")
-        project_submit.add_method("POST", registration_integration)
+        project_submit.add_method("POST", registration_integration, authorization_type=apigw.AuthorizationType.COGNITO, authorizer=authorizer)
 
         # Project Validation routes -> ProjectValidationLambda
         validation = api.root.add_resource("validation")

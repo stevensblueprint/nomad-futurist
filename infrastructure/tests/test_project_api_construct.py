@@ -45,7 +45,7 @@ class ProjectApiConstructTest(unittest.TestCase):
         self.assertIn("AuthorizerId", create)
         registration_uri = create["Integration"]["Uri"]
         for route in ((projects_id, "GET"), (by_id, "GET"), (by_id, "PATCH"), (submit_id, "POST")):
-            self.assertEqual("NONE", methods[route]["AuthorizationType"])
+            self.assertEqual("COGNITO_USER_POOLS", methods[route]["AuthorizationType"])
             self.assertEqual(registration_uri, methods[route]["Integration"]["Uri"])
         self.assertEqual("AWS_PROXY", create["Integration"]["Type"])
         preflight = methods[(projects_id, "OPTIONS")]
@@ -60,7 +60,7 @@ class ProjectApiConstructTest(unittest.TestCase):
                 "ResponseType": response_type,
                 "ResponseParameters": assertions.Match.object_like({
                     "gatewayresponse.header.Access-Control-Allow-Origin": "'http://localhost:3000'",
-                    "gatewayresponse.header.Access-Control-Allow-Headers": "'Content-Type,Authorization'",
+                    "gatewayresponse.header.Access-Control-Allow-Headers": "'Content-Type,Authorization,Idempotency-Key'",
                 }),
             })
 
@@ -103,26 +103,12 @@ class ProjectApiConstructTest(unittest.TestCase):
         )
         self.assertEqual("http://localhost:3001", registration["Environment"]["Variables"]["FRONTEND_ORIGIN"])
 
-    def test_registration_lambda_has_only_basic_execution_permissions(self):
-        registration = next(
-            resource for key, resource in self.resources.items()
-            if resource["Type"] == "AWS::Lambda::Function"
-            and "ProjectRegistrationLambda" in key
-        )["Properties"]
-        role_id = registration["Role"]["Fn::GetAtt"][0]
-        role = self.resources[role_id]["Properties"]
-        self.assertNotIn("Policies", role)
-        policies = role["ManagedPolicyArns"]
-        self.assertEqual(1, len(policies))
-        self.assertIn("service-role/AWSLambdaBasicExecutionRole", str(policies))
-        for resource in self.resources.values():
-            if resource["Type"] == "AWS::IAM::Policy":
-                self.assertNotIn({"Ref": role_id}, resource["Properties"].get("Roles", []))
-        self.assertNotIn("VpcConfig", registration)
-        self.assertEqual(
-            {"ENVIRONMENT": "development", "FRONTEND_ORIGIN": "http://localhost:3000"},
-            registration["Environment"]["Variables"],
-        )
+    def test_registration_lambda_uses_vpc_and_secret(self):
+        registration = next(resource["Properties"] for key, resource in self.resources.items()
+            if resource["Type"] == "AWS::Lambda::Function" and "ProjectRegistrationLambda" in key)
+        self.assertIn("VpcConfig", registration)
+        self.assertIn("DB_SECRET_ARN", registration["Environment"]["Variables"])
+        self.template.resource_count_is("AWS::EC2::VPCEndpoint", 1)
 
 
 if __name__ == "__main__":
