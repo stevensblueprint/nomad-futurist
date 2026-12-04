@@ -215,7 +215,7 @@ Other frontend directories are present, but their presence alone does not mean t
 - The frontend supports automatic sign-in when Cognito completes that flow, with a sign-in fallback.
 - The Project Registration form sends an authenticated `POST /projects` request to API Gateway.
 - The Registration Lambda saves projects as drafts in PostgreSQL and associates each project with the authenticated Founder in the same transaction.
-- The API supports listing and retrieving saved projects, updating owned drafts, and submitting drafts for review (`pending`). Admin, TechnicalStaff, and Mentor accounts have read access; modifications require Founder membership and project ownership.
+- The API supports listing and retrieving saved projects, updating owned drafts, and submitting drafts for review (`submitted`). Admin, TechnicalStaff, and Mentor accounts have read access; modifications require Founder membership and project ownership.
 - Email verification delivery depends on SES configuration and the account's current sending permissions. If the email never arrives, confirm the relevant AWS configuration with the infrastructure team.
 
 Persistence requires migration 0011, the database secret, and the updated Lambda infrastructure to be deployed. Starting the local frontend does not deploy these changes. Confirm the shared environment's deployment status with the infrastructure team.
