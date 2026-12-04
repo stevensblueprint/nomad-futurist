@@ -7,3 +7,7 @@ CREATE TABLE registration_idempotency (
     PRIMARY KEY (user_id, idempotency_key)
 );
 CREATE INDEX idx_registration_idempotency_project_id ON registration_idempotency(project_id);
+ALTER TABLE projects DROP CONSTRAINT ck_projects_status;
+UPDATE projects SET status = 'submitted' WHERE status = 'pending';
+ALTER TABLE projects ADD CONSTRAINT ck_projects_status CHECK (status IN
+    ('draft', 'submitted', 'under_review', 'approved', 'declined', 'archived'));

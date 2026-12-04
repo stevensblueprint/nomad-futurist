@@ -328,7 +328,7 @@ UUID_PK_COLUMNS: list[tuple[str, str]] = [
 # (table, column) -> (constraint name, set of allowed values)
 CHECK_VALUE_LISTS: dict[tuple[str, str], tuple[str, set[str]]] = {
     ("projects", "support_type"): ("ck_projects_support_type", {"funding", "human_capital", "both"}),
-    ("projects", "status"): ("ck_projects_status", {"draft", "pending", "under_review", "approved", "declined", "archived"}),
+    ("projects", "status"): ("ck_projects_status", {"draft", "submitted", "under_review", "approved", "declined", "archived"}),
     ("project_founders", "founder_role"): ("ck_project_founders_role", {"primary", "cofounder"}),
     ("project_progress_state", "status"): ("ck_progress_status", {"not_started", "in_progress", "completed"}),
     ("validation", "verdict"): ("ck_validation_verdict", {"approved", "needs_revision", "declined"}),

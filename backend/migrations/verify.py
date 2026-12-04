@@ -50,6 +50,8 @@ EXPECTED_CHECKS = {
     "ck_tasks_status", "ck_tasks_priority",
 }
 
+EXPECTED_COLUMNS = {("projects", "linkedin_url")}
+
 FK_SQL = """
 SELECT c.conrelid::regclass::text, a.attname, c.confrelid::regclass::text
 FROM pg_constraint c
@@ -78,6 +80,17 @@ def verify(conn: psycopg.Connection, migrations) -> list[str]:
         "SELECT conname FROM pg_constraint WHERE contype='c' AND connamespace='public'::regnamespace")}
     for ck in sorted(EXPECTED_CHECKS - checks):
         problems.append(f"missing check constraint: {ck}")
+
+    columns = {(r[0], r[1]) for r in conn.execute(
+        "SELECT table_name, column_name FROM information_schema.columns WHERE table_schema='public'")}
+    for table, column in sorted(EXPECTED_COLUMNS - columns):
+        problems.append(f"missing column: {table}.{column}")
+
+    status_def = conn.execute(
+        "SELECT pg_get_constraintdef(oid) FROM pg_constraint "
+        "WHERE conname='ck_projects_status' AND connamespace='public'::regnamespace").fetchone()
+    if status_def and "'submitted'" not in status_def[0]:
+        problems.append("ck_projects_status does not allow 'submitted'")
 
     try:
         latest = conn.execute("SELECT max(version) FROM schema_migrations").fetchone()[0]

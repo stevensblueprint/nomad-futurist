@@ -69,14 +69,14 @@ def test_invalid_project_status(conn):
            "VALUES ('p','d','funding','n','weird')")
 
 
-@pytest.mark.parametrize("value", ["draft", "pending", "under_review", "approved", "declined", "archived"])
+@pytest.mark.parametrize("value", ["draft", "submitted", "under_review", "approved", "declined", "archived"])
 def test_valid_project_status(conn, value):
     conn.execute(
         "INSERT INTO projects (project_name, description, support_type, needs, status) "
         "VALUES ('p','d','funding','n',%s)", (value,))
 
 
-@pytest.mark.parametrize("value", ["submitted", "needs_revision", "rejected"])
+@pytest.mark.parametrize("value", ["pending", "needs_revision", "rejected"])
 def test_removed_project_status_rejected(conn, value):
     expect(errors.CheckViolation, conn,
            "INSERT INTO projects (project_name, description, support_type, needs, status) "
@@ -175,7 +175,11 @@ def test_deleting_project_removes_founder_links(conn):
 def test_cannot_delete_founder_linked_to_project(conn):
     pid, fid = insert_project(conn), insert_founder(conn)
     conn.execute("INSERT INTO project_founders (project_id, founder_id) VALUES (%s,%s)", (pid, fid))
-    expect(errors.ForeignKeyViolation, conn, "DELETE FROM founder_profiles WHERE founder_id=%s", (fid,))
+    # PostgreSQL 18 reports RESTRICT separately from the foreign-key error on 17.
+    expect((errors.ForeignKeyViolation, errors.RestrictViolation), conn,
+           "DELETE FROM founder_profiles WHERE founder_id=%s", (fid,))
+    assert conn.execute("SELECT count(*) FROM founder_profiles WHERE founder_id=%s", (fid,)).fetchone()[0] == 1
+    assert conn.execute("SELECT count(*) FROM project_founders WHERE project_id=%s AND founder_id=%s", (pid, fid)).fetchone()[0] == 1
 
 
 # ---- project_progress_state --------------------------------------------------
