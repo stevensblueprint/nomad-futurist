@@ -122,7 +122,7 @@ def _handle(event: dict[str, Any], context: Any) -> dict[str, Any]:
                 _, errors = _validate(stored)
                 if errors:
                     return _response(400, {"message": "Invalid registration request.", "errors": errors})
-                cur.execute("UPDATE projects SET status='pending', submitted_at=now() WHERE project_id=%s RETURNING *", (project_id,))
+                cur.execute("UPDATE projects SET status='submitted', submitted_at=now() WHERE project_id=%s RETURNING *", (project_id,))
             else:
                 merged = {k: v for k, v in _project(project).items() if k in _ALLOWED_FIELDS}
                 merged.update(request)

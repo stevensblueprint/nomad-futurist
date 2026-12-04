@@ -59,7 +59,7 @@ def test_non_draft_rejection_precedes_content_validation(db):
         "POST", "/projects/{projectId}/submit", project_id=project_id
     )
     assert code == 200
-    assert submitted["status"] == "pending"
+    assert submitted["status"] == "submitted"
     with psycopg.connect(integration.DSN) as conn:
         submitted_at = conn.execute(
             "SELECT submitted_at FROM projects WHERE project_id=%s", (project_id,)
@@ -79,4 +79,4 @@ def test_non_draft_rejection_precedes_content_validation(db):
         assert conn.execute(
             "SELECT status, submitted_at FROM projects WHERE project_id=%s",
             (project_id,),
-        ).fetchone() == ("pending", submitted_at)
+        ).fetchone() == ("submitted", submitted_at)

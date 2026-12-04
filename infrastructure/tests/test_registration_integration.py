@@ -56,7 +56,7 @@ def test_create_ownership_updates_and_submission(db):
     assert call("PATCH", "/projects/{projectId}", sub="bob", project_id=pid, body={"needs": "x"})[0] == 404
     assert call("GET", "/projects/{projectId}", sub="staff", groups="TechnicalStaff", project_id=pid)[0] == 200
     assert call("PATCH", "/projects/{projectId}", project_id=pid, body={"needs": "More help"})[1]["needs"] == "More help"
-    assert call("POST", "/projects/{projectId}/submit", project_id=pid)[1]["status"] == "pending"
+    assert call("POST", "/projects/{projectId}/submit", project_id=pid)[1]["status"] == "submitted"
     assert call("POST", "/projects/{projectId}/submit", project_id=pid)[0] == 409
     assert call("PATCH", "/projects/{projectId}", project_id=pid, body={"needs": "x"})[0] == 409
     with psycopg.connect(DSN) as conn:
