@@ -8,7 +8,7 @@ import { visibleNavItems, type PortalNavItem } from "../app/components/portal/na
 import { ProjectActionsMenu } from "../components/projects/ProjectActionsMenu";
 import { ValidationFormLink } from "../components/projects/ValidationFormLink";
 import { canValidate, isAdmin, isFounder, toGroups } from "../lib/roles";
-import type { Project } from "../types/project";
+import type { Project } from "../lib/project-types";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),

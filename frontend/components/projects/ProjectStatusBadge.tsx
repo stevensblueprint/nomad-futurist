@@ -2,7 +2,7 @@ import { STATUS_LABELS, type ProjectStatus } from "@/lib/project-types";
 
 const STATUS_STYLES: Record<ProjectStatus, string> = {
   draft: "bg-nf-soft text-nf-muted ring-nf-border",
-  submitted: "bg-sky-50 text-sky-800 ring-sky-200",
+  pending: "bg-sky-50 text-sky-800 ring-sky-200",
   under_review: "bg-amber-50 text-amber-800 ring-amber-200",
   approved: "bg-emerald-50 text-emerald-800 ring-emerald-200",
   declined: "bg-rose-50 text-rose-800 ring-rose-200",
