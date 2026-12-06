@@ -1,4 +1,4 @@
-import type { Project } from "@/types/project";
+import type { Project } from "@/lib/project-types";
 import { MOCK_PROJECTS } from "./mockProjects";
 
 /**

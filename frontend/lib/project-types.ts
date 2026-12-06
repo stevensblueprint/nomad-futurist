@@ -6,7 +6,7 @@ import type { SupportType } from "@/app/(protected)/registration/registration-ut
  */
 export type ProjectStatus =
   | "draft"
-  | "submitted"
+  | "pending"
   | "under_review"
   | "approved"
   | "declined"
@@ -46,7 +46,7 @@ export interface Project {
 
 export const STATUS_LABELS: Record<ProjectStatus, string> = {
   draft: "Draft",
-  submitted: "Submitted",
+  pending: "Pending",
   under_review: "Under review",
   approved: "Approved",
   declined: "Declined",

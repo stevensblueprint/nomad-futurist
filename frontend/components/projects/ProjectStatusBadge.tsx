@@ -1,4 +1,4 @@
-import { STATUS_LABELS, type ProjectStatus } from "@/types/project";
+import { STATUS_LABELS, type ProjectStatus } from "@/lib/project-types";
 
 const STATUS_STYLES: Record<ProjectStatus, string> = {
   draft: "bg-nf-soft text-nf-muted ring-nf-border",

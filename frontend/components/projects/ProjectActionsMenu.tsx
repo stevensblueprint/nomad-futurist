@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import type { Project } from "@/types/project";
+import type { Project } from "@/lib/project-types";
 import { menu, menuItem } from "./styles";
 import { ValidationFormLink, useCanValidate } from "./ValidationFormLink";
 

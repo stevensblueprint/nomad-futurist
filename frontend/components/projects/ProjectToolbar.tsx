@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
-import { STATUS_LABELS, type ProjectStatus } from "@/types/project";
+import { STATUS_LABELS, type ProjectStatus } from "@/lib/project-types";
 import { chipActive, chipIdle, menu, menuItem } from "./styles";
 
 export type StatusFilter = ProjectStatus | "all";

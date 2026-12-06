@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { STAGE_LABELS, type Project } from "@/types/project";
+import { STAGE_LABELS, type Project } from "@/lib/project-types";
 import { formatDate } from "@/lib/format";
 import { ProjectStatusBadge } from "./ProjectStatusBadge";
 import { ProjectProgress } from "./ProjectProgress";

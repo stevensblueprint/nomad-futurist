@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import type { Project, ProjectStatus } from "@/types/project";
+import type { Project, ProjectStatus } from "@/lib/project-types";
 import { ProjectCard } from "@/components/projects/ProjectCard";
 import { ProjectToolbar, type StatusFilter } from "@/components/projects/ProjectToolbar";
 import { EmptyState } from "@/components/projects/EmptyState";

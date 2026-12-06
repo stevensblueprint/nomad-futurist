@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach, vi } from "vitest";
 import { render, screen, within, fireEvent, cleanup } from "@testing-library/react";
-import type { Project } from "../types/project";
+import type { Project } from "../lib/project-types";
 import ProjectsDashboard from "../app/(protected)/projects/ProjectsDashboard";
 import { PortalUserProvider } from "../app/components/portal/PortalUserContext";
 import { mockProjects as validationMockProjects } from "../app/(protected)/validation/[projectId]/mock-projects";

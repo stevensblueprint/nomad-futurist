@@ -1,4 +1,4 @@
-import type { Project } from "@/types/project";
+import type { Project } from "@/lib/project-types";
 
 /**
  * Hard-coded sample projects used until the projects API is wired up.
@@ -56,7 +56,7 @@ export const MOCK_PROJECTS: Project[] = [
     ownerName: "Alex Kim",
     ownerEmail: "alex.kim@example.com",
     supportType: "human_capital",
-    status: "submitted",
+    status: "pending",
     stage: "registration",
     startedAt: "2026-11-12",
     updatedAt: "2026-11-12T18:40:00Z",
