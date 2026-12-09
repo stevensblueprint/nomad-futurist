@@ -42,6 +42,14 @@ export function isAdmin(groups: unknown): boolean {
   return hasAnyGroup(groups, [GROUPS.admin]);
 }
 
+export function canRegisterProject(groups: unknown): boolean {
+  return hasAnyGroup(groups, Object.values(GROUPS));
+}
+
+export function canRegisterForFounder(groups: unknown): boolean {
+  return hasAnyGroup(groups, Object.values(VALIDATOR_GROUPS))
+}
+
 export function canValidate(groups: unknown): boolean {
   return hasAnyGroup(groups, VALIDATOR_GROUPS);
 }
