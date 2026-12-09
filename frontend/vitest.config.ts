@@ -10,6 +10,12 @@ export default defineConfig({
     globals: true,
     setupFiles: ["./test/setup.ts"],
     // The .mjs tests run under `node --test`, so keep them out of vitest.
-    include: ["app/**/*.test.{ts,tsx}", "__tests__/**/*.test.{ts,tsx}"],
+    include: [
+      "app/**/*.test.{ts,tsx}",
+      "components/**/*.test.{ts,tsx}",
+      "hooks/**/*.test.{ts,tsx}",
+      "lib/**/*.test.{ts,tsx}",
+      "__tests__/**/*.test.{ts,tsx}",
+    ],
   },
 });

@@ -1,4 +1,4 @@
-import { GROUPS, VALIDATOR_GROUPS, hasAnyGroup } from "@/lib/roles";
+import { GROUPS, hasAnyGroup } from "@/lib/roles";
 
 export interface PortalNavItem {
   href: string;
