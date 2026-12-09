@@ -33,8 +33,12 @@ export async function getStories(topic: StartupNewsTopic): Promise<StartupStory[
   const seen = new Set<string>();
   for (const hit of payload.hits) {
     const story = parseStory(hit);
-    if (!story || !titlePattern.test(story.title) || seen.has(story.url)) continue;
-    seen.add(story.url);
+    if (!story || !titlePattern.test(story.title)) continue;
+    const [pageUrl, fragment = ""] = story.url.split("#", 2);
+    // Section anchors share an article, but hash routes can identify different articles.
+    const articleKey = fragment.startsWith("/") || fragment.startsWith("!") ? story.url : pageUrl;
+    if (seen.has(articleKey)) continue;
+    seen.add(articleKey);
     stories.push(story);
     if (stories.length === MAX_STORIES) break;
   }
@@ -59,8 +63,6 @@ function parseStory(value: unknown): StartupStory | null {
     return null;
   }
   if (!["http:", "https:"].includes(link.protocol) || link.username || link.password) return null;
-  link.hash = "";
-
   const discussionUrl = `https://news.ycombinator.com/item?id=${hit.objectID}`;
   return {
     id: `hacker-news:${hit.objectID}`,

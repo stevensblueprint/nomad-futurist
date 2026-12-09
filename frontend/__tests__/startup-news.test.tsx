@@ -234,13 +234,13 @@ describe("startup news API", () => {
     const hit = {
       objectID: "123",
       title: story.title,
-      url: story.url,
+      url: `${story.url}#overview`,
       created_at: story.postedAt,
     };
     mocks.fetch.mockResolvedValueOnce(Response.json({
       hits: [
         hit,
-        { ...hit, objectID: "124", url: `${hit.url}#duplicate` },
+        { ...hit, objectID: "124", url: `${story.url}#duplicate` },
         { ...hit, objectID: "125", url: "javascript:alert(1)" },
         { ...hit, objectID: "126", created_at: "invalid" },
         { ...hit, objectID: "127", title: "Unrelated headline", url: "https://publisher.example/other" },
@@ -250,11 +250,27 @@ describe("startup news API", () => {
     const response = await GET(new Request("http://localhost/api/startup-news"));
     expect(response.status).toBe(200);
     expect(response.headers.get("Cache-Control")).toBe("public, max-age=60, s-maxage=900");
-    expect(await response.json()).toEqual({ stories: [story] });
+    expect(await response.json()).toEqual({ stories: [{ ...story, url: hit.url }] });
     const [upstream, init] = mocks.fetch.mock.calls[0];
     expect(upstream.hostname).toBe("hn.algolia.com");
     expect(upstream.searchParams.get("query")).toBe("startup");
     expect(init.next.revalidate).toBe(900);
+  });
+
+  it("keeps distinct fragment routes and deduplicates repeated destinations", async () => {
+    const urls = ["https://publisher.example/#/startup-launch", "https://publisher.example/#!/seed-funding"];
+    mocks.fetch.mockResolvedValueOnce(Response.json({
+      hits: [...urls, urls[0]].map((url, index) => ({
+        objectID: String(index + 1),
+        title: story.title,
+        url,
+        created_at: story.postedAt,
+      })),
+    }));
+
+    const response = await GET(new Request("http://localhost/api/startup-news"));
+    const { stories }: { stories: StartupStory[] } = await response.json();
+    expect(stories.map(({ url }) => url)).toEqual(urls);
   });
 
   it("rejects unknown topics and sends uncached errors when the provider fails", async () => {
