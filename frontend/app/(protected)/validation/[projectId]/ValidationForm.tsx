@@ -6,8 +6,6 @@ import { fetchAuthSession } from "aws-amplify/auth";
 import { type FormEvent, useEffect, useState } from "react";
 
 import "../../../auth/amplify-config";
-import { canValidate as hasValidationAccess } from "@/lib/roles";
-import { mockProjects } from "./mock-projects";
 import styles from "./ValidationForm.module.css";
 
 type ValidationFormProps = {
@@ -17,6 +15,26 @@ type ValidationFormProps = {
 type SubmissionStatus = "idle" | "submitting" | "success" | "error";
 type SubmissionAction = "created" | "updated" | null;
 type Access = "checking" | "allowed" | "denied";
+type ProjectStatus = "loading" | "loaded" | "not-found" | "error";
+
+// Only the project and validation fields used by this form.
+type ValidationProject = {
+  name: string;
+  hasValidation: boolean;
+  validation: {
+    decision: "approved" | "needs-changes" | "rejected";
+    feedback: string;
+    questions: string;
+    nextSteps: string;
+  } | null;
+};
+
+
+const ALLOWED_GROUPS = new Set([
+  "Admin",
+  "TechnicalStaff",
+  "Mentors"
+])
 
 const initialValidation = {
   decision: "",
@@ -25,9 +43,15 @@ const initialValidation = {
   nextSteps: "",
 };
 
+function hasValidationAccess(groups: unknown): boolean {
+  return Array.isArray(groups) &&
+    groups.some((group) => typeof (group) === "string" && ALLOWED_GROUPS.has(group));
+}
+
 export default function ValidationForm({ projectId }: ValidationFormProps) {
   const router = useRouter();
-  const project = mockProjects[projectId];
+  const [project, setProject] = useState<ValidationProject | null>(null);
+  const [projectStatus, setProjectStatus] = useState<ProjectStatus>("loading");
   const submissionMethod = project?.hasValidation ? "PATCH" : "POST";
   const [validation, setValidation] = useState(initialValidation);
   const [status, setStatus] = useState<SubmissionStatus>("idle");
@@ -37,20 +61,65 @@ export default function ValidationForm({ projectId }: ValidationFormProps) {
   useEffect(() => {
     let active = true;
     void fetchAuthSession()
-      .then((session) => {
+      .then(async (session) => {
         if (!active) return;
         const token = session.tokens?.idToken;
         if (!token) {
           router.replace("/sign-in");
           return;
         }
-        setAccess(hasValidationAccess(token.payload["cognito:groups"]) ? "allowed" : "denied");
+        if (!hasValidationAccess(token.payload["cognito:groups"])) {
+          setAccess("denied");
+          return;
+        }
+        setAccess("allowed");
+        setProjectStatus("loading");
+        setProject(null);
+        setValidation(initialValidation);
+        setStatus("idle");
+        setSubmissionAction(null);
+
+        try {
+          const baseUrl = process.env.NEXT_PUBLIC_PROJECT_API_URL?.trim().replace(/\/$/, "");
+          if (!baseUrl) throw new Error("Project API URL is not configured.");
+          const response = await fetch(
+            `${baseUrl}/validation/projects/${encodeURIComponent(projectId)}`,
+            { method: "GET", headers: { Authorization: token.toString() } },
+          );
+          if (!active) return;
+          if (response.status === 401) {
+            router.replace("/sign-in");
+            return;
+          }
+          if (response.status === 403) {
+            setAccess("denied");
+            return;
+          }
+          if (response.status === 404) {
+            setProjectStatus("not-found");
+            return;
+          }
+          if (!response.ok) throw new Error("Project request failed.");
+          const data: { project: ValidationProject } = await response.json();
+          if (!active) return;
+          const saved = data.project.validation;
+          setValidation(saved ? {
+            decision: saved.decision,
+            feedback: saved.feedback,
+            questions: saved.questions,
+            nextSteps: saved.nextSteps,
+          } : initialValidation);
+          setProject(data.project);
+          setProjectStatus("loaded");
+        } catch {
+          if (active) setProjectStatus("error");
+        }
       })
       .catch(() => {
         if (active) router.replace("/sign-in");
       });
     return () => { active = false; };
-  }, [router]);
+  }, [router, projectId]);
 
   function updateField(field: keyof typeof validation, value: string) {
     setValidation((current) => ({ ...current, [field]: value }));
@@ -58,12 +127,12 @@ export default function ValidationForm({ projectId }: ValidationFormProps) {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (access !== "allowed") return;
+    if (access !== "allowed" || !project || projectStatus !== "loaded") return;
     setStatus("submitting");
     setSubmissionAction(null);
 
     try {
-      const baseUrl = process.env.NEXT_PUBLIC_PROJECT_API_URL?.replace(/\/$/, "");
+      const baseUrl = process.env.NEXT_PUBLIC_PROJECT_API_URL?.trim().replace(/\/$/, "");
       if (!baseUrl) throw new Error("Project API URL is not configured.");
 
       const session = await fetchAuthSession();
@@ -97,6 +166,7 @@ export default function ValidationForm({ projectId }: ValidationFormProps) {
       if (!response.ok) throw new Error("Validation request failed.");
 
       setValidation(initialValidation);
+      setProject((current) => current ? { ...current, hasValidation: true } : current);
       setSubmissionAction(submissionMethod === "PATCH" ? "updated" : "created");
       setStatus("success");
     } catch {
@@ -121,13 +191,27 @@ export default function ValidationForm({ projectId }: ValidationFormProps) {
     );
   }
 
+  if (projectStatus === "loading") {
+    return <main className={styles.page} aria-live="polite">Loading project…</main>;
+  }
+
+  if (projectStatus === "error") {
+    return (
+      <main className={styles.page}>
+        <div className={styles.content}>
+          <p role="alert" className={styles.error}>Unable to load project. Please try again later.</p>
+        </div>
+      </main>
+    );
+  }
+
   if (!project) {
     return (
       <main className={styles.page}>
         <div className={styles.content}>
           <header className={styles.header}>
             <h1>Project not found</h1>
-            <p>No mock project is available for project {projectId}.</p>
+            <p>No project is available for project {projectId}.</p>
           </header>
         </div>
       </main>

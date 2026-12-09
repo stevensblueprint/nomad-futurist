@@ -7,6 +7,7 @@ Invoke with one of:
   {"action": "verify", "password": "<db password>"}
   {"action": "report", "password": "<db password>"}      dump the schema as JSON (structure + hash)
   {"action": "integrity", "password": "<db password>"}     run the constraint tests; every test is rolled back
+  {"action": "seed", "confirm": "dev-data", "password": "<db password>"}   insert development projects
   {"action": "down", "steps": N, "confirm": "drop-data", "password": "<db password>"}   revert the newest N versions
 
 The host, user, database, and port come from the DB_HOST, DB_USER, DB_NAME, and
@@ -33,13 +34,14 @@ def _find(bundled: str, repo: tuple[str, ...]) -> Path:
 
 MIGRATIONS_DIR = _find("migrations", ("backend", "migrations"))
 TESTS_DIR = _find("tests", ("backend", "tests"))
+SEED_FILE = _find("seeds/dev_validation_seed.sql", ("backend", "seeds", "dev_validation_seed.sql"))
 sys.path.insert(0, str(MIGRATIONS_DIR))
 
 import migrate  # noqa: E402
 
 CA_BUNDLE = ROOT / "rds-global-bundle.crt"
 SIMPLE_ACTIONS = ("status", "up", "check", "verify", "report")
-ALL_ACTIONS = SIMPLE_ACTIONS + ("down", "integrity")
+ALL_ACTIONS = SIMPLE_ACTIONS + ("down", "integrity", "seed")
 
 
 def handler(event: dict[str, Any] | None, context: Any) -> dict[str, Any]:
@@ -47,6 +49,9 @@ def handler(event: dict[str, Any] | None, context: Any) -> dict[str, Any]:
     action = event.get("action")
     if action not in ALL_ACTIONS:
         return _result(2, f"unknown action {action!r}; use one of: {', '.join(ALL_ACTIONS)}")
+
+    if action == "seed" and event.get("confirm") != "dev-data":
+        return _result(2, 'seed needs "confirm": "dev-data"')
 
     steps = None
     if action == "down":
@@ -67,6 +72,8 @@ def handler(event: dict[str, Any] | None, context: Any) -> dict[str, Any]:
     try:
         if action == "integrity":
             code, output = _run_integrity()
+        elif action == "seed":
+            code, output = _run_seed()
         elif action == "down":
             code, output = _run_migrate(["down", "--steps", str(steps), "--yes"])
         elif action == "report":
@@ -129,6 +136,21 @@ def _run_integrity() -> tuple[int, str]:
             ]
         )
     return int(code), out.getvalue()
+
+
+def _run_seed() -> tuple[int, str]:
+    """Commit the development seed as one transaction, or roll it all back."""
+    try:
+        sql = SEED_FILE.read_text()
+        import psycopg
+
+        # libpq reads the connection settings, including the password, from PG*.
+        with psycopg.connect() as conn:
+            conn.execute(sql)
+    except Exception as exc:
+        # Driver errors can contain connection details, SQL, and the password.
+        return 3, f"ERROR: {type(exc).__name__}"
+    return 0, "Development validation seed applied."
 
 
 def _result(code: int, output: str) -> dict[str, Any]:

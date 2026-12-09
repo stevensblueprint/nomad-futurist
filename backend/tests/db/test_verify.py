@@ -26,7 +26,7 @@ def test_verify_reports_missing_table_and_old_version(fresh_db_url):
     ms = migrate.load_migrations(REAL_VERSIONS)
     with psycopg.connect(fresh_db_url, autocommit=True) as c:
         migrate.migrate_up(c, ms)
-        migrate.migrate_down(c, ms, steps=1)
+        migrate.migrate_down(c, ms, steps=2)
         problems = verify.verify(c, ms)
         assert any("nda_acceptances" in p for p in problems)
         assert any("latest" in p for p in problems)
