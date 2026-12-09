@@ -1,4 +1,4 @@
-import type { StartupNewsTopic, StartupStory } from "../../startup-news";
+import type { StartupNewsTopic, StartupStory } from "../../../lib/startup-news";
 
 const CACHE_SECONDS = 900;
 const MAX_STORIES = 6;

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import SignOutButton from "../SignOutButton";
+import SignOutButton from "../auth/SignOutButton";
 import { usePortalUser } from "./PortalUserContext";
 import { BrandMark, PortalNavLinks } from "./Sidebar";
 

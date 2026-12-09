@@ -1,6 +1,6 @@
 "use client";
 
-import "./auth/amplify-config";
+import "../../lib/auth/amplify-config";
 
 export default function ConfigureAmplify() {
   return null;

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import AuthForm from "../auth/AuthForm";
+import AuthForm from "../../components/auth/AuthForm";
 
 export const metadata: Metadata = {
   title: "Sign Up | Nomad Incubator",

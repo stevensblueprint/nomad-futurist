@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { fetchAuthSession } from "aws-amplify/auth";
-import "../auth/amplify-config";
+import "../../lib/auth/amplify-config";
 import { isFounder as hasFounderGroup } from "@/lib/roles";
 import styles from "../Home.module.css";
 import StartupNews from "./StartupNews";

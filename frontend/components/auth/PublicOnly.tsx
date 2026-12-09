@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { useAuthSession } from "../hooks/useAuthSession";
+import { useAuthSession } from "../../hooks/useAuthSession";
 
 export default function PublicOnly({ children }: { children: React.ReactNode }) {
   const status = useAuthSession();

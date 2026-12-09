@@ -1,4 +1,4 @@
-import type { StartupNewsTopic } from "../../startup-news";
+import type { StartupNewsTopic } from "../../../lib/startup-news";
 import { getStories } from "./hacker-news";
 
 const CACHE_SECONDS = 900;

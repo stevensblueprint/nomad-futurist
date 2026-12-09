@@ -2,7 +2,7 @@
 import type { Metadata } from "next";
 import { Albert_Sans, Poppins } from "next/font/google";
 import "./globals.css";
-import ConfigureAmplify from "./ConfigureAmplify";
+import ConfigureAmplify from "../components/providers/ConfigureAmplify";
 
 const albertSans = Albert_Sans({
   subsets: ["latin"],
