@@ -15,7 +15,8 @@
     "test:admin": "vitest run \"app/(protected)/admin\" app/api",
     "test:projects": "vitest run __tests__/projects-dashboard.test.tsx",
     "test:portal": "vitest run __tests__/portal-navigation.test.tsx",
-    "test": "npm run test:registration && npm run test:auth && npm run test:validation && npm run test:routing && npm run test:auth-ui && npm run test:admin && npm run test:projects && npm run test:portal",
+    "test:news": "vitest run __tests__/startup-news.test.tsx",
+    "test": "npm run test:registration && npm run test:auth && npm run test:validation && npm run test:routing && npm run test:auth-ui && npm run test:admin && npm run test:projects && npm run test:portal && npm run test:news",
     "test:watch": "vitest"
   },
   "dependencies": {

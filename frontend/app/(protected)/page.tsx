@@ -7,6 +7,7 @@ import { fetchAuthSession } from "aws-amplify/auth";
 import "../auth/amplify-config";
 import { isFounder as hasFounderGroup } from "@/lib/roles";
 import styles from "../Home.module.css";
+import StartupNews from "./StartupNews";
 
 export default function Home() {
   const router = useRouter();
@@ -50,6 +51,7 @@ export default function Home() {
             </Link>
           </div>
         )}
+        <StartupNews />
       </div>
     </main>
   );
