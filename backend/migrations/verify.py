@@ -5,7 +5,7 @@ import psycopg
 
 EXPECTED_TABLES = {
     "users", "founder_profiles", "projects", "project_founders", "project_progress_state",
-    "project_documents", "validation", "tasks", "nda_acceptances",
+    "project_documents", "validation", "tasks", "nda_acceptances", "registration_idempotency",
 }
 
 # (table, column, referenced table)
@@ -26,6 +26,8 @@ EXPECTED_FOREIGN_KEYS = {
     ("tasks", "owner_id", "users"),
     ("tasks", "assigned_by_id", "users"),
     ("nda_acceptances", "user_id", "users"),
+    ("registration_idempotency", "user_id", "users"),
+    ("registration_idempotency", "project_id", "projects"),
 }
 
 EXPECTED_INDEXES = {
@@ -38,6 +40,7 @@ EXPECTED_INDEXES = {
     "validation_pkey", "uq_validation_project_id", "idx_validation_reviewer_id", "idx_validation_updated_by",
     "tasks_pkey", "idx_tasks_project_id", "idx_tasks_owner_id", "idx_tasks_assigned_by_id", "idx_tasks_created_by_id",
     "nda_acceptances_pkey", "uq_nda_user_version",
+    "registration_idempotency_pkey", "idx_registration_idempotency_project_id",
 }
 
 EXPECTED_CHECKS = {
@@ -46,6 +49,8 @@ EXPECTED_CHECKS = {
     "ck_progress_status", "ck_progress_dates", "ck_validation_verdict", "ck_validation_score",
     "ck_tasks_status", "ck_tasks_priority",
 }
+
+EXPECTED_COLUMNS = {("projects", "linkedin_url")}
 
 FK_SQL = """
 SELECT c.conrelid::regclass::text, a.attname, c.confrelid::regclass::text
@@ -75,6 +80,17 @@ def verify(conn: psycopg.Connection, migrations) -> list[str]:
         "SELECT conname FROM pg_constraint WHERE contype='c' AND connamespace='public'::regnamespace")}
     for ck in sorted(EXPECTED_CHECKS - checks):
         problems.append(f"missing check constraint: {ck}")
+
+    columns = {(r[0], r[1]) for r in conn.execute(
+        "SELECT table_name, column_name FROM information_schema.columns WHERE table_schema='public'")}
+    for table, column in sorted(EXPECTED_COLUMNS - columns):
+        problems.append(f"missing column: {table}.{column}")
+
+    status_def = conn.execute(
+        "SELECT pg_get_constraintdef(oid) FROM pg_constraint "
+        "WHERE conname='ck_projects_status' AND connamespace='public'::regnamespace").fetchone()
+    if status_def and "'submitted'" not in status_def[0]:
+        problems.append("ck_projects_status does not allow 'submitted'")
 
     try:
         latest = conn.execute("SELECT max(version) FROM schema_migrations").fetchone()[0]
