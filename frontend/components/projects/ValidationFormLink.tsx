@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { usePortalUser } from "@/app/components/portal/PortalUserContext";
+import { usePortalUser } from "@/components/portal/PortalUserContext";
 import { canValidate } from "@/lib/roles";
 
 interface ValidationFormLinkProps {

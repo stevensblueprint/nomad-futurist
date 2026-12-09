@@ -14,7 +14,7 @@ export interface PortalNavItem {
 
 export const PORTAL_NAV: PortalNavItem[] = [
   { href: "/", label: "Portal" },
-  { href: "/registration", label: "Register project", matchPrefix: true, allowedGroups: [GROUPS.founders] },
+  { href: "/registration", label: "Register project", matchPrefix: true, allowedGroups: Object.values(GROUPS) },
   { href: "/projects", label: "My projects", matchPrefix: true, allowedGroups: [GROUPS.founders] },
   { href: "/admin/users", label: "Admin", matchPrefix: true, allowedGroups: [GROUPS.admin] },
 ];

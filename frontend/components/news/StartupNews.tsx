@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { StartupNewsTopic, StartupStory } from "../startup-news";
+import type { StartupNewsTopic, StartupStory } from "@/lib/startup-news";
 import styles from "./StartupNews.module.css";
 
 type NewsState = {

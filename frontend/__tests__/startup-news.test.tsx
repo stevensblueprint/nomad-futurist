@@ -1,12 +1,12 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import Home from "../app/(protected)/page";
-import ProtectedLayout from "../app/(protected)/layout";
-import StartupNews from "../app/(protected)/StartupNews";
-import { GET } from "../app/api/startup-news/route";
-import type { StartupStory } from "../app/startup-news";
-import { GROUPS } from "../lib/roles";
+import Home from "@/app/(protected)/page";
+import ProtectedLayout from "@/app/(protected)/layout";
+import StartupNews from "@/components/news/StartupNews";
+import { GET } from "@/app/api/startup-news/route";
+import type { StartupStory } from "@/lib/startup-news";
+import { GROUPS } from "@/lib/roles";
 
 const mocks = vi.hoisted(() => ({
   fetch: vi.fn(),
@@ -171,7 +171,7 @@ describe("startup news updates", () => {
 
   it("times out a stalled request and shows a sample until a retry succeeds", async () => {
     mocks.fetch
-      .mockReturnValueOnce(new Promise<Response>(() => {}))
+      .mockReturnValueOnce(new Promise<Response>(() => { }))
       .mockResolvedValueOnce(newsResponse());
     render(<StartupNews />);
     await advance(0);
@@ -214,7 +214,7 @@ describe("startup news updates", () => {
 
   it("cancels the pending request and clears the timers and listeners on unmount", async () => {
     vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible");
-    mocks.fetch.mockReturnValue(new Promise<Response>(() => {}));
+    mocks.fetch.mockReturnValue(new Promise<Response>(() => { }));
     const { unmount } = render(<StartupNews />);
     await advance(0);
     const signal = mocks.fetch.mock.calls[0][1].signal as AbortSignal;

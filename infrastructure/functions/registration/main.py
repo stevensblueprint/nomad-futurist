@@ -1,4 +1,4 @@
-"""Validate project registration requests and return a temporary draft response."""
+"""Validate project registrations and return a temporary, non-persisted draft."""
 
 from __future__ import annotations
 
@@ -8,16 +8,19 @@ import json
 import logging
 import math
 import os
+import re
 import uuid
 from typing import Any
 from urllib.parse import urlsplit
 
-
 _ALLOWED_FIELDS = {
     "projectName", "description", "linkedInUrl", "supportType", "needs",
-    "fundingRange", "visionDocument",
+    "fundingRange", "visionDocument", "founder",
 }
 _SUPPORT_TYPES = {"funding", "human_capital", "both"}
+_REGISTRATION_GROUPS = {"Founders", "Admin", "TechnicalStaff", "Mentors"}
+_STAFF_GROUPS = {"Admin", "TechnicalStaff", "Mentors"}
+_EMAIL_PATTERN = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
 LOGGER = logging.getLogger(__name__)
 
 
@@ -37,13 +40,26 @@ def _handle(event: dict[str, Any], context: Any) -> dict[str, Any]:
         claims = _claims(event)
         if claims is None:
             return _response(401, {"message": "Authentication is required."})
-        if "Founders" not in _groups(claims.get("cognito:groups")):
-            return _response(403, {"message": "Founder access is required."})
+
+        groups = _groups(claims.get("cognito:groups"))
+        if not groups.intersection(_REGISTRATION_GROUPS):
+            return _response(403, {"message": "Project registration access is required."})
 
         try:
             request = _parse_body(event)
         except (ValueError, UnicodeDecodeError, binascii.Error):
             return _response(400, {"message": "Request body must be a JSON object."})
+
+        is_staff = bool(groups.intersection(_STAFF_GROUPS))
+        if not is_staff and "founder" in request:
+            return _response(403, {
+                "message": "Only staff may register on behalf of a Founder.",
+            })
+        if is_staff and "founder" not in request:
+            return _response(400, {
+                "message": "Founder information is required for staff registrations.",
+                "errors": {"founder": "Select an existing or prospective Founder."},
+            })
 
         normalized, errors = _validate(request)
         if errors:
@@ -52,8 +68,13 @@ def _handle(event: dict[str, Any], context: Any) -> dict[str, Any]:
                 "errors": errors,
             })
 
-        response = {"projectId": str(uuid.uuid4()), **normalized, "status": "draft"}
-        return _response(201, response)
+        # Temporary response only; no project, association, or invitation is
+        # persisted until the PostgreSQL registration integration is implemented.
+        return _response(201, {
+            "projectId": str(uuid.uuid4()),
+            **normalized,
+            "status": "draft",
+        })
 
     supported = {
         ("GET", "/projects"),
@@ -110,6 +131,41 @@ def _parse_body(event: dict[str, Any]) -> dict[str, Any]:
     return request
 
 
+def _validate_founder_target(value: Any) -> tuple[dict[str, str] | None, dict[str, str]]:
+    errors: dict[str, str] = {}
+    if not isinstance(value, dict):
+        return None, {"founder": "Provide Founder information as an object."}
+
+    kind = value.get("kind")
+    if kind not in ("existing", "prospective"):
+        errors["founder.kind"] = "Choose an existing or prospective Founder."
+
+    allowed_keys = {"kind", "email"}
+    if kind == "prospective":
+        allowed_keys.add("name")
+    for key in value.keys() - allowed_keys:
+        errors[f"founder.{key}"] = "This field is not allowed."
+
+    email = value.get("email")
+    if (not isinstance(email, str) or len(email.strip()) > 320
+            or _EMAIL_PATTERN.fullmatch(email.strip()) is None):
+        errors["founder.email"] = "Enter a valid Founder email address."
+
+    name = value.get("name")
+    if kind == "prospective" and (
+        not isinstance(name, str) or not name.strip() or len(name.strip()) > 200
+    ):
+        errors["founder.name"] = "Enter the prospective Founder's name."
+
+    if errors:
+        return None, errors
+
+    normalized = {"kind": kind, "email": email.strip().lower()}
+    if kind == "prospective":
+        normalized["name"] = name.strip()
+    return normalized, {}
+
+
 def _validate(request: dict[str, Any]) -> tuple[dict[str, Any], dict[str, str]]:
     errors: dict[str, str] = {}
     for key in request.keys() - _ALLOWED_FIELDS:
@@ -147,7 +203,6 @@ def _validate(request: dict[str, Any]) -> tuple[dict[str, Any], dict[str, str]]:
                     and not any(character.isspace() for character in parsed.netloc)
                     and "\\" not in parsed.netloc
                 )
-                # Accessing port detects malformed/out-of-range ports.
                 _ = parsed.port
             except ValueError:
                 valid_url = False
@@ -187,6 +242,12 @@ def _validate(request: dict[str, Any]) -> tuple[dict[str, Any], dict[str, str]]:
                 errors["fundingRange"] = "Minimum funding must not exceed maximum funding."
             if len(bounds) == 2:
                 normalized["fundingRange"] = bounds
+
+    if "founder" in request:
+        founder, founder_errors = _validate_founder_target(request["founder"])
+        errors.update(founder_errors)
+        if founder is not None:
+            normalized["founder"] = founder
 
     return normalized, errors
 

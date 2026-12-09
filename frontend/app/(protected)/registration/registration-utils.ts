@@ -13,6 +13,38 @@ export type RegistrationValues = {
 export type RegistrationField = keyof RegistrationValues;
 export type RegistrationErrors = Partial<Record<RegistrationField, string>>;
 
+export type FounderTarget =
+  | {
+    kind: "existing";
+    email: string;
+  }
+  | {
+    kind: "prospective";
+    email: string;
+    name: string;
+  };
+
+export type FounderTargetErrors =
+  Partial<Record<"email" | "name", string>>;
+
+
+export function validateFounderTarget(founder: FounderTarget): FounderTargetErrors {
+  const errors: FounderTargetErrors = {};
+  const email = founder.email.trim();
+
+  if (!email || email.length > 320 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    errors.email = "Enter a valid Founder email address.";
+  }
+
+  if (founder.kind === "prospective") {
+    if (!founder.name.trim() || founder.name.trim().length > 200) {
+      errors.name = "Enter the prospective Founder's name.";
+    }
+  }
+
+  return errors;
+}
+
 export function validateRegistration(values: RegistrationValues): RegistrationErrors {
   const errors: RegistrationErrors = {};
   if (!["funding", "human_capital", "both"].includes(values.supportType)) {
@@ -46,8 +78,8 @@ export function validateRegistration(values: RegistrationValues): RegistrationEr
   return errors;
 }
 
-export function registrationPayload(values: RegistrationValues) {
-  return {
+export function registrationPayload(values: RegistrationValues, founder?: FounderTarget) {
+  const payload = {
     projectName: values.projectName.trim(),
     description: values.description.trim(),
     linkedInUrl: values.linkedInUrl.trim() || null,
@@ -59,22 +91,35 @@ export function registrationPayload(values: RegistrationValues) {
         : { minimum: Number(values.minimum), maximum: Number(values.maximum) },
     visionDocument: null,
   };
+
+  return founder ? { ...payload, founder } : payload
 }
 
 export function projectsEndpoint(baseUrl: string): string {
   return `${baseUrl.replace(/\/+$/, "")}/projects`;
 }
 
-export function isSuccessfulRegistrationResponse(
-  value: unknown,
-  expected: ReturnType<typeof registrationPayload>,
-): boolean {
+export function isSuccessfulRegistrationResponse(value: unknown, expected: ReturnType<typeof registrationPayload>): boolean {
   if (!isRecord(value)) return false;
+
   const id = value.projectId;
+
   if (typeof id !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) {
     return false;
   }
+
   if (value.status !== "draft") return false;
+
+  const expectedFounder = "founder" in expected ? expected.founder : undefined;
+
+  if (expectedFounder) {
+    if (!isRecord(value.founder)) return false;
+
+    if (value.founder.kind !== expectedFounder.kind || value.founder.email !== expectedFounder.email) return false;
+
+    if (expectedFounder.kind === "prospective" && value.founder.name !== expectedFounder.name) return false;
+  }
+
   return (
     value.projectName === expected.projectName &&
     value.description === expected.description &&
@@ -85,8 +130,8 @@ export function isSuccessfulRegistrationResponse(
     (expected.fundingRange === null
       ? value.fundingRange === null
       : isRecord(value.fundingRange) &&
-        value.fundingRange.minimum === expected.fundingRange.minimum &&
-        value.fundingRange.maximum === expected.fundingRange.maximum)
+      value.fundingRange.minimum === expected.fundingRange.minimum &&
+      value.fundingRange.maximum === expected.fundingRange.maximum)
   );
 }
 

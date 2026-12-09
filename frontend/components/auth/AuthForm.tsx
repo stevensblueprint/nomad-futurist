@@ -2,15 +2,15 @@
 
 import Link from "next/link";
 import AuthLayout from "./AuthLayout";
-import FormField from "../components/auth/FormField";
-import PrimaryButton from "../components/auth/PrimaryButton";
+import FormField from "./FormField";
+import PrimaryButton from "./PrimaryButton";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import styles from "./AuthForm.module.css";
 import AuthErrorNotice from "./AuthErrorNotice";
-import { authErrorMessage } from "./auth-errors";
-import { getSignInOutcome, validatePassword } from "./authLogic";
-import "./amplify-config";
+import { authErrorMessage } from "../../lib/auth/auth-errors";
+import { getSignInOutcome, validatePassword } from "../../lib/auth/authLogic";
+import "../../lib/auth/amplify-config";
 import {
   autoSignIn,
   confirmSignIn,
@@ -253,44 +253,44 @@ export default function AuthForm({ mode, authenticationError, initialNotice }: A
         },
       ]
       : challenge === "new-password"
-      ? [
-        {
-          name: "password",
-          label: "New password",
-          type: "password",
-          autoComplete: "new-password",
-        },
-        {
-          name: "confirmPassword",
-          label: "Confirm new password",
-          type: "password",
-          autoComplete: "new-password",
-        },
-      ]
-      : [
-        {
-          name: "email",
-          label: "Email address",
-          type: "email",
-          autoComplete: "email",
-        },
-        {
-          name: "password",
-          label: "Password",
-          type: "password",
-          autoComplete: isSignUp ? "new-password" : "current-password",
-        },
-        ...(isSignUp
-          ? [
-            {
-              name: "confirmPassword" as const,
-              label: "Confirm password",
-              type: "password" as const,
-              autoComplete: "new-password",
-            },
-          ]
-          : []),
-      ];
+        ? [
+          {
+            name: "password",
+            label: "New password",
+            type: "password",
+            autoComplete: "new-password",
+          },
+          {
+            name: "confirmPassword",
+            label: "Confirm new password",
+            type: "password",
+            autoComplete: "new-password",
+          },
+        ]
+        : [
+          {
+            name: "email",
+            label: "Email address",
+            type: "email",
+            autoComplete: "email",
+          },
+          {
+            name: "password",
+            label: "Password",
+            type: "password",
+            autoComplete: isSignUp ? "new-password" : "current-password",
+          },
+          ...(isSignUp
+            ? [
+              {
+                name: "confirmPassword" as const,
+                label: "Confirm password",
+                type: "password" as const,
+                autoComplete: "new-password",
+              },
+            ]
+            : []),
+        ];
 
   if (checkingSession) {
     return (

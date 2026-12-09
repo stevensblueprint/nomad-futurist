@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { fetchAuthSession } from "aws-amplify/auth";
 import { type FormEvent, useEffect, useState } from "react";
 
-import "../../../auth/amplify-config";
+import "../../../../lib/auth/amplify-config";
 import { canValidate as hasValidationAccess } from "@/lib/roles";
 import { mockProjects } from "./mock-projects";
 import styles from "./ValidationForm.module.css";

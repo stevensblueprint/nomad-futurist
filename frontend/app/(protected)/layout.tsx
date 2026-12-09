@@ -2,8 +2,8 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { useAuthSession } from "../hooks/useAuthSession";
-import PortalShell from "../components/portal/PortalShell";
+import { useAuthSession } from "../../hooks/useAuthSession";
+import PortalShell from "../../components/portal/PortalShell";
 
 export default function ProtectedLayout({
   children,

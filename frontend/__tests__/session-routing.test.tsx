@@ -6,6 +6,9 @@ import {
   fireEvent,
   cleanup,
 } from "@testing-library/react";
+import ProtectedLayout from "@/app/(protected)/layout";
+import PublicOnly from "@/components/auth/PublicOnly";
+import SignOutButton from "@/components/auth/SignOutButton";
 
 const mocks = vi.hoisted(() => ({
   replace: vi.fn(),
@@ -35,10 +38,6 @@ vi.mock("aws-amplify/auth", () => ({
   fetchAuthSession: () => mocks.fetchAuthSession(),
   signOut: () => mocks.signOut(),
 }));
-
-import ProtectedLayout from "../app/(protected)/layout";
-import PublicOnly from "../app/components/PublicOnly";
-import SignOutButton from "../app/components/SignOutButton";
 
 const signedIn = { tokens: { accessToken: {} } };
 const signedOut = { tokens: undefined };
